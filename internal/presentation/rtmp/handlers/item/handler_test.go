@@ -1360,7 +1360,7 @@ func TestItemHandler_GetMakeColor_RejectsLevelSixMaterialsForLowLevelEquipment(t
 		t.Fatalf("load material template: %v", err)
 	}
 
-	equipmentTpl := models.EquiptTemplateTemplate{ID: 3008, Position: 1, ReqLevel: 50, RequireItem1: 4291, RequireNum1: 1, StackMax: 1}
+	equipmentTpl := models.EquiptTemplateTemplate{ID: 3008, Position: 1, ReqLevel: 49, RequireItem1: 4291, RequireNum1: 1, StackMax: 1}
 	equipmentRaw, err := json.Marshal(equipmentTpl)
 	if err != nil {
 		t.Fatalf("marshal crafted equipment template: %v", err)
@@ -1388,6 +1388,54 @@ func TestItemHandler_GetMakeColor_RejectsLevelSixMaterialsForLowLevelEquipment(t
 	}
 	if flag, ok := result["flag"].(int); !ok || flag != 1 {
 		t.Fatalf("expected flag=1, got %#v", result["flag"])
+	}
+}
+
+func TestItemHandler_GetMakeColor_AllowsLevelSixMaterialsFromEquipmentLevelFifty(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
+	material := &domainitem.Item{ID: 892, CharacterID: 1, TemplateID: 4292, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 1}
+	handler, ctx := buildItemTestHandler(t, char, material)
+
+	materialRaw, err := json.Marshal(models.ItemTemplateTemplate{ID: 4292, Level: 6, Kind: 1, Type: 1, UseType: 3})
+	if err != nil {
+		t.Fatalf("marshal material level 6 template: %v", err)
+	}
+	if err := handler.gameData.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{materialRaw}); err != nil {
+		t.Fatalf("load material template: %v", err)
+	}
+
+	equipmentTpl := models.EquiptTemplateTemplate{ID: 3012, Position: 1, ReqLevel: 50, RequireItem1: 4292, RequireNum1: 1, StackMax: 1}
+	equipmentRaw, err := json.Marshal(equipmentTpl)
+	if err != nil {
+		t.Fatalf("marshal crafted equipment template: %v", err)
+	}
+	if err := handler.gameData.GetCache().LoadTable(models.TableEquiptTemplate, []json.RawMessage{equipmentRaw}); err != nil {
+		t.Fatalf("load crafted equipment template: %v", err)
+	}
+
+	resp, err := handler.GetMakeColor(ctx, []interface{}{
+		map[string]interface{}{
+			"1": map[string]interface{}{"idx": float64(892), "tempBagFlag": false},
+		},
+		float64(3012),
+	})
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	result, ok := resp.(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected map response, got %T", resp)
+	}
+	if canMake, ok := result["canMake"].(bool); !ok || !canMake {
+		t.Fatalf("expected canMake=true, got %#v", result["canMake"])
+	}
+	rates, ok := result["colorPerList"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected colorPerList map, got %#v", result["colorPerList"])
+	}
+	if rates["makePer4"] != 100 {
+		t.Fatalf("expected makePer4=100, got %#v", rates["makePer4"])
 	}
 }
 

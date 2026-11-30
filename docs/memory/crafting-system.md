@@ -28,7 +28,7 @@ Equipment crafting supports custom probability model based on material levels (2
 | 5 | makePer3=95, makePer4=5 (95% purple, 5% orange) |
 | 6 | makePer4=100 (100% orange) |
 
-Mixed-level selections use lowest supported material level as cap profile. Level 6 materials only accepted for equipment with required level >= 60. Materials outside levels 2-6 fall back to recipe-plan/template behavior. Material levels resolved from item-template `level`/`itemLevel`; when `0`, derives from color band (colorCode 1..5 => levels 2..6).
+Mixed-level selections use lowest supported material level as cap profile. Level 6 materials only accepted for equipment with required level >= 50 (`craftLevelSixMinEquipmentLevel`). The client text `EQUIPTFUNCPANEL_S[64]` still says 61 because it is compiled into the SWF. Materials outside levels 2-6 fall back to recipe-plan/template behavior. Material levels resolved from item-template `level`/`itemLevel`; when `0`, derives from color band (colorCode 1..5 => levels 2..6).
 
 Craft Result Quality Ranges: makePer1=green q6..10, makePer2=blue q11..15, makePer3=purple q16..20, makePer4=orange q21..25.
 
