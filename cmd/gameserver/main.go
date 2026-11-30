@@ -289,6 +289,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	tradeService := apptrade.NewService(characterRepo, itemRepo, petRepo, log)
 
 	combatService := appcombat.NewService(battleRepo, battleLogRepo, skillRepo, characterRepo, npcRepo, petRepo, log)
+	combatService.SetRewardRates(configStore)
 	combatService.SetGameDataManager(gameDataManager)
 	combatService.SetEquipmentStatsProvider(itemService)
 	timeoutHandler := appbattle.NewTimeoutHandler(log)

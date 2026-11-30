@@ -1,6 +1,6 @@
 // Open-sourced by BaoLT
 
-// Bootstrap creates missing (nid, channel) state rows with next_spawn_at=boot_time+cooldown.
+// Bootstrap creates missing (nid, channel) state rows with next_spawn_at=boot_time so bosses spawn on the first scheduler tick.
 package scheduleboss
 
 import (
@@ -31,7 +31,7 @@ func TestBootstrap_CreatesMissingRowsOnly(t *testing.T) {
 		t.Fatalf("expected insert for (706, 3)")
 	}
 	got := state.inserted[domain.BossKey{NID: 706, ChannelID: 2}].NextSpawnAt
-	if !got.Equal(now.Add(8 * time.Hour)) {
-		t.Fatalf("next_spawn_at(706,2)=%s want %s", got, now.Add(8*time.Hour))
+	if !got.Equal(now) {
+		t.Fatalf("next_spawn_at(706,2)=%s want %s", got, now)
 	}
 }
