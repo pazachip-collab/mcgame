@@ -212,7 +212,7 @@ Server-side rule of thumb: treat `useType` as a coarse access gate, then let the
 Type registry (27 types mapped):
 
 - 500=scroll, 501=potion, 502=food, 503=gem socket, 504=star stone, 505=skill book, 506=creature book
-- 507=pet func, 508/509/550=quest item (delegates to award→giftBox→petBag), 512/513=pet equip
+- 507=pet func, 508/509/550=quest item (delegates to award→giftBox→petBag; a 508/550 use_type 1 bag nothing understands returns `ErrBagContentsUnknown` and is kept, see pet-system.md), 512/513=pet equip
 - 516=formula, 520=target item
 - Phase 4 stubs (510,511,515,517,518,519,521,523,524,527,551,552): return "chưa được hỗ trợ"
 

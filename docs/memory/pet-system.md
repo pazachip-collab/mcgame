@@ -188,11 +188,16 @@ Pet bag summon items are part of the normal item RPC flow, not a separate pet RP
 - supported pet-summon bag templates currently come from `data.data_tbl_item_template` with:
   - `use_type = 1`
   - `type = 508` or `550`
-- the server resolves the summoned pet from normalized `item name + description`, not from `i1/i2`
+- bags with rows in `data.data_tbl_item_award` never reach this parser (award rows win); the seed `supabase/seeds/data_tbl_item_award.sql` covers 258 bags, including most pet bags
+- the server resolves the summoned pet from the normalized **description only** (not the bag name, so "Túi Thời Quang Pet Jery" with an item-only description no longer gives a Jery), not from `i1/i2`
 - supported description patterns:
   - single pet: `Chứa pet <name>`
   - random one-of-many: descriptions containing `hoặc`
   - fixed-count multi-pet: `N pet <name>`
+  - short names: when no exact alias matches, the words after `pet` (up to `phẩm chất`, `cấp`, `và`, ...) are matched as a prefix of a unique base creature name (`pet Đại Thánh` -> 2145 `Đại Thánh Chí Tôn`) in `pet_bag_prefix.go`
+- quality: `phẩm chất X` in the description is passed to `ContractPetsWithAwardQuality` (falls back to `ContractPetsWithQuality(X*10)`)
+- bundled items (`pet_bag_bundle.go`): pieces of the description that name an item template exactly (`và 1 Nội Đơn Tinh Linh`) are granted with the pets after a bag-capacity check; items after `Xác suất nhận` are rolled at 20% (`petBagChancePercent`, a guess: the real rate is unknown)
+- unknown contents return `ErrBagContentsUnknown` (wraps `ErrCannotUseItem`); `useItem` shows "Túi quà này chưa có dữ liệu phần thưởng, vật phẩm không bị mất." and keeps the bag. This covers item-only bags, bags where any listed `N pet <name>` group can't be resolved (no partial summons), and any type 508/550 use_type 1 bag that no handler understands
 - unsupported for now:
   - choose-one descriptions such as `Có thể chọn nhận 1 trong 3`, `Chọn nhận 1 pet`, `Mở chọn nhận`
   - ambiguous generic bags like `pet hệ rồng`

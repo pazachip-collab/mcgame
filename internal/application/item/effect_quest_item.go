@@ -62,6 +62,9 @@ func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 		return h.petBagHandler.Apply(ctx, uctx, char, it, tpl)
 	}
 
+	if int(tpl.UseType) == 1 && (int(tpl.Type) == 508 || int(tpl.Type) == 550) {
+		return nil, pkgerrors.ErrBagContentsUnknown
+	}
 	return nil, pkgerrors.ErrCannotUseItem
 }
 
