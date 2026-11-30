@@ -19,6 +19,8 @@ import (
 	"go.uber.org/zap"
 )
 
+const craftLevelSixMinEquipmentLevel = 50
+
 func selectCraftResultTier(plans []interface {
 	GetRate() float64
 	GetTier() int
@@ -522,7 +524,7 @@ func resolveCustomCraftPreviewRates(gameData interface {
 		if !ok {
 			return craftPreviewRates{}, false, false
 		}
-		if level >= 6 && equipmentLevel > 0 && equipmentLevel < 60 {
+		if level >= 6 && equipmentLevel > 0 && equipmentLevel < craftLevelSixMinEquipmentLevel {
 			return craftPreviewRates{}, false, true
 		}
 		if lowestLevel == 0 || level < lowestLevel {
@@ -740,7 +742,7 @@ func (h *Handler) NewMake(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	customRates, useCustomRates, blockedByLevel := resolveCustomCraftPreviewRates(h.gameData, selections, equipTemplate)
 	if blockedByLevel {
-		h.logger.Warn("NewMake: level 6 materials require equipment level 60 or higher",
+		h.logger.Warn("NewMake: level 6 materials require equipment level 50 or higher",
 			zap.Int64("char_id", characterID),
 			zap.Int("recipe_id", int(recipeID)),
 			zap.Int("equipment_level", craftEquipmentLevel(equipTemplate)))
@@ -940,7 +942,7 @@ func (h *Handler) GetMakeColor(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	customRates, useCustomRates, blockedByLevel := resolveCustomCraftPreviewRates(h.gameData, selections, equipTemplate)
 	if blockedByLevel {
-		h.logger.Warn("GetMakeColor: level 6 materials require equipment level 60 or higher",
+		h.logger.Warn("GetMakeColor: level 6 materials require equipment level 50 or higher",
 			zap.Int64("char_id", characterID),
 			zap.Int("recipe_id", int(recipeID)),
 			zap.Int("equipment_level", craftEquipmentLevel(equipTemplate)))
