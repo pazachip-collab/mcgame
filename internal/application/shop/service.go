@@ -336,14 +336,14 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 	// Check if using Points (special currency)
 	if shopSlot.Point > 0 {
 		// Using Points system
-		currencyType = 0 // Special: Points (not a standard currency type)
+		currencyType = character.CurrencyExPoint
 		cost = int64(shopSlot.Point) * int64(amount)
 
-		if char.Honor < int(cost) {
+		if char.ExPoint < int(cost) {
 			return nil, errors.New("not enough points")
 		}
-		char.Honor -= int(cost)
-		newMoney = int64(char.Honor)
+		char.ExPoint -= int(cost)
+		newMoney = int64(char.ExPoint)
 	} else {
 		// Using Gold (Kim phiếu/Vàng)
 		// System shop ONLY accepts Gold, not Silver
@@ -628,7 +628,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 	}
 
 	// 4. Check Balances
-	if int64(char.Honor) < totalPoint {
+	if int64(char.ExPoint) < totalPoint {
 		return nil, errors.New("not enough points")
 	}
 	if char.GoldBind < totalGoldBind {
@@ -640,7 +640,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 
 	// 5. Execution: Deduct & Add Items
 	// Deduct
-	char.Honor -= int(totalPoint)
+	char.ExPoint -= int(totalPoint)
 	char.GoldBind -= totalGoldBind
 	char.Gold -= totalGold
 
@@ -709,8 +709,8 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		newMoney = char.GoldBind
 		currencyType = 3
 	} else {
-		newMoney = int64(char.Honor)
-		currencyType = 0
+		newMoney = int64(char.ExPoint)
+		currencyType = character.CurrencyExPoint
 	}
 
 	return &BuySystemItemMultiResult{

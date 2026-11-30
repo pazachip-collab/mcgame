@@ -18,3 +18,9 @@ Shop purchases can touch more than one bag slot in a single operation. A large b
 The Flash client only stays visually correct if the server sends `onAddCharactorSlot` for every changed bag slot, not just the last modified item. `internal/application/shop/purchase_sync.go` now snapshots matching bag items by `templateID`, `itemType`, and `isBound`, then returns `AddedItemDTOs` for every changed slot after `BuyItem`, `BuySystemItem`, and `BuySystemItemMulti`.
 
 This keeps immediate shop updates aligned with later `bagSort` results and preserves the bind-state rule: stack only into slots with the same bound/unbound state, and send separate slot updates when the purchase creates a new remainder stack.
+
+## System Shop Reward Points (Điểm thưởng)
+
+The "Điểm thưởng" tab of `SystemShopPanel` checks `TBL_SHOP_SLOT.point` against `_core.player.exPoint`. On the server that is `Character.ExPoint` (currency id `CurrencyExPoint` = 223, client key `exPoint`), not `Honor` (Vinh dự).
+
+`BuySystemItem` and `BuySystemItemMulti` deduct `ExPoint` for slots with `point > 0` and return `CurrencyType = CurrencyExPoint`, so the shop handlers send `onUPP {exPoint: ...}` and the message "Mất X Điểm thưởng". Before this fix they deducted `Honor` and overwrote the client's honor display.
