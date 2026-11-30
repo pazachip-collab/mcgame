@@ -31,12 +31,13 @@ Both functions are `language sql`, `security invoker`, `set search_path to ''`. 
 
 `internal/application/quest/service.go:applyRewards`:
 
-1. Detects `questTpl.Type == predef.QuestTypeClass` (3).
-2. For class quests, EXP and money use the dynamic formula `predef.CalcClassQuestExp(char.Level, char.QuestN)` / `predef.CalcClassQuestMoney(...)` — pre-bump `QuestN`, matching the client's `CLASS_QUEST_MONEY_EXP_NUM` table (`[0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5]`).
-3. Always increments `char.QuestN`.
-4. If class quest, bumps `char.ClassRank` (clamped at `classRankMax = 5` — silent skip at ceiling).
-5. Adds `rewards["classRankUp"] = newRank` only when the rank actually changed.
-6. `s.charRepo.Update(ctx, char)` persists both columns via `upsertCharacterClassProgress`.
+1. Type 3 (`QUEST_TYPE_CLASS`) quests are the repeatable class jobs ("Bắt Pet", "Tìm Vật Tư", "Thăm Hỏi", ...). Their EXP and money use `predef.CalcClassQuestExp/Money(char.Level, char.QuestN)` with pre-bump `QuestN`. They do NOT promote (earlier code bumped `cl` on every type-3 quest, which was wrong).
+2. Always increments `char.QuestN`.
+3. Promotion comes only from the finishing quest of each promotion chain, mapped in `internal/gamedata/predef/class_promotion.go` (TBL_QUEST `aScriptText` marks them): 686-691 "Phổ Cập Nghề Nghiệp" → 1 Sơ Cấp, 677 "Thăng Cấp Trung Cấp 3-3" → 2, 2471 "Thăng Cấp Cao Cấp 3-3" → 3, 4045 "Nhiệm Vụ Nghề Chuyên Gia 3-3" → 4, 5414 "Nhiệm Vụ Nghề Tông Sư 3-3" → 5. Rank is set to that value only if higher than the current one.
+4. Adds `rewards["classRankUp"] = newRank` only when the rank actually changed.
+5. `s.charRepo.Update(ctx, char)` persists both columns via `upsertCharacterClassProgress`.
+
+Characters who finished a promotion quest before this fix (2026-11-30) need a one-off data fix from `player.character_quests`.
 
 ## Skill-learn gate
 

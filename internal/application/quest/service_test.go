@@ -566,7 +566,7 @@ func TestApplyRewards_UsesQuestAwardQualityForEquipment(t *testing.T) {
 	}
 }
 
-func TestApplyRewards_ClassQuestBumpsClassRankAndQuestN(t *testing.T) {
+func TestApplyRewards_ClassJobQuestBumpsQuestNOnly(t *testing.T) {
 	logger := zap.NewNop()
 
 	startRank := 2
@@ -593,24 +593,65 @@ func TestApplyRewards_ClassQuestBumpsClassRankAndQuestN(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	if char.ClassRank != startRank+1 {
-		t.Fatalf("expected ClassRank %d, got %d", startRank+1, char.ClassRank)
+	if char.ClassRank != startRank {
+		t.Fatalf("expected ClassRank to stay %d, got %d", startRank, char.ClassRank)
 	}
 	if char.QuestN != startQuestN+1 {
 		t.Fatalf("expected QuestN %d, got %d", startQuestN+1, char.QuestN)
 	}
 
-	newCL, ok := rewards["classRankUp"].(int)
-	if !ok {
-		t.Fatalf("expected rewards[classRankUp] of type int, got %T", rewards["classRankUp"])
-	}
-	if newCL != startRank+1 {
-		t.Fatalf("expected classRankUp = %d, got %d", startRank+1, newCL)
+	if _, ok := rewards["classRankUp"]; ok {
+		t.Fatalf("expected no classRankUp for a class job quest, got %#v", rewards["classRankUp"])
 	}
 
 	expectedExp := predef.CalcClassQuestExp(20, startQuestN)
 	if got, _ := rewards["exp"].(int64); got != expectedExp {
 		t.Fatalf("expected exp = %d (formula with pre-bump QuestN %d), got %d", expectedExp, startQuestN, got)
+	}
+}
+
+func TestApplyRewards_PromotionQuestSetsClassRank(t *testing.T) {
+	cases := []struct {
+		name      string
+		questID   int
+		startRank int
+		wantRank  int
+		wantToast bool
+	}{
+		{"xa thu so cap", 690, 0, 1, true},
+		{"trung cap", 677, 1, 2, true},
+		{"tong su", 5414, 4, 5, true},
+		{"already higher", 690, 2, 2, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logger := zap.NewNop()
+			char := &domainchar.Character{ID: 1, Level: 50, ClassRank: tc.startRank}
+			itemService := appitem.NewService(newQuestTestItemRepo(), logger)
+			manager := gamedata.NewManager(nil, logger)
+			questTpl := models.QuestTemplate{ID: int64(tc.questID), Type: 1, MoneyType: 2}
+			if err := manager.GetCache().LoadTable(models.TableQuest, []json.RawMessage{mustQuestJSON(t, questTpl)}); err != nil {
+				t.Fatalf("load quest table: %v", err)
+			}
+			itemService.SetGameDataManager(manager)
+
+			svc := NewService(nil, logger)
+			svc.SetGameDataManager(manager)
+			svc.SetCharacterRepository(&questTestCharacterRepo{char: char})
+			svc.SetItemService(itemService)
+
+			rewards, err := svc.applyRewards(context.Background(), 1, tc.questID, 0)
+			if err != nil {
+				t.Fatalf("applyRewards() error = %v", err)
+			}
+			if char.ClassRank != tc.wantRank {
+				t.Fatalf("ClassRank = %d, want %d", char.ClassRank, tc.wantRank)
+			}
+			newCL, ok := rewards["classRankUp"].(int)
+			if ok != tc.wantToast || (ok && newCL != tc.wantRank) {
+				t.Fatalf("classRankUp = %#v, want toast=%v rank %d", rewards["classRankUp"], tc.wantToast, tc.wantRank)
+			}
+		})
 	}
 }
 
