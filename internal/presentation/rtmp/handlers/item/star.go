@@ -2,6 +2,8 @@
 
 // Equipment star upgrade handlers (starOne, starAll, getStarNum).
 // Uses Thăng Tinh Thạch (Star Stones, template ID 5) to increase star level 0-10.
+// Success rate for currentStar -> currentStar+1 is starSuccessRates[currentStar+1] * stones / 5,
+// matching the client (EquiptFuncPanel: EQUIPT_STAR_SUCCESS[starNum + 1]).
 package item
 
 import (
@@ -26,7 +28,7 @@ func starCalcSuccessRate(currentStar int, stoneCount int) int {
 	if currentStar < 0 || currentStar >= starLevelMax {
 		return 0
 	}
-	rate := starSuccessRates[currentStar] * stoneCount / 5
+	rate := starSuccessRates[currentStar+1] * stoneCount / 5
 	if rate > 100 {
 		rate = 100
 	}

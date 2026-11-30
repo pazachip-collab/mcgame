@@ -12,9 +12,9 @@ Preview bucket mapping: `makePer1`=green (color code 2), `makePer2`=blue (3), `m
 
 ## Quality Tier Determination
 
-`TBL_RECIPE_PLAN` rows contain per-star-level success rates. `rate` values treated as tier weights. Total < 100 means deficit = failure region. Total > 100 triggers normalization.
+Equipment crafting does **not** read `TBL_RECIPE_PLAN` (since 2026-11-30). Its `recipe_id` points at `TBL_RECIPE` (fashion sets, ids 1001–2093), and those ids collide with equipment templates, so equipment whose id matched a recipe id used to get that fashion set's rates (often 2–37% total, the rest failure).
 
-No plan rows: Derive fallback tier from selected material instances. Mixed tiers use lowest visible tier. Falls back to template visible band, then defaults `makePer1 = 100`.
+Without custom material-level rates: derive fallback tier from selected material instances. Mixed tiers use lowest visible tier. Falls back to template visible band, then defaults `makePer1 = 100`.
 
 ## Custom Material Level Craft Rates
 

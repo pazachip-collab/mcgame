@@ -48,18 +48,18 @@ Uses Thăng Tinh Thạch (Star Stones, template ID 5) to increase equipment star
 
 ### Star Success Rates
 
-`rate = EQUIPT_STAR_SUCCESS[currentStar] * stoneCount / 5`
+`rate = EQUIPT_STAR_SUCCESS[currentStar + 1] * stoneCount / 5`, the same index the client shows (`EquiptFuncPanel.as` `EQUIPT_STAR_SUCCESS[starNum + 1]`). Before 2026-11-30 the server used `[currentStar]`, one step easier than the displayed rate.
 
 | Star | Base Rate (5 stones) |
 | ---- | -------------------- |
 | 0→1 | 100% |
 | 1→2 | 100% |
-| 2→3 | 100% |
-| 3→4 | 90% |
-| 4→5 | 80% |
-| 5→6 | 70% |
-| 6→7 | 60% |
-| 7→8 | 50% |
+| 2→3 | 90% |
+| 3→4 | 80% |
+| 4→5 | 70% |
+| 5→6 | 60% |
+| 6→7 | 50% |
+| 7→8 | 30% |
 | 8→9 | 30% |
 | 9→10 | 30% |
 

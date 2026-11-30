@@ -1864,7 +1864,7 @@ func TestItemHandler_MaterialMixAll_BindsProducedStackFromBoundSource(t *testing
 
 func TestItemHandler_NewMake_BroadcastsOrangeEquipmentNotice(t *testing.T) {
 	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
-	material := &domainitem.Item{ID: 1751, CharacterID: 1, TemplateID: 4751, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 1}
+	material := &domainitem.Item{ID: 1751, CharacterID: 1, TemplateID: 4751, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 1, Properties: map[string]interface{}{"level": 6}}
 	handler, ctx := buildItemTestHandler(t, char, material)
 
 	equipmentTpl := models.EquiptTemplateTemplate{ID: 3751, Name: "Kiem Cam", Position: 1, RequireItem1: 4751, RequireNum1: 1, StackMax: 1}
@@ -1874,14 +1874,6 @@ func TestItemHandler_NewMake_BroadcastsOrangeEquipmentNotice(t *testing.T) {
 	}
 	if err := handler.gameData.GetCache().LoadTable(models.TableEquiptTemplate, []json.RawMessage{equipmentRaw}); err != nil {
 		t.Fatalf("load crafted equipment template: %v", err)
-	}
-
-	planRaw, err := json.Marshal(models.RecipePlanTemplate{ID: 9751, RecipeID: 3751, St: 5, Rate: 100})
-	if err != nil {
-		t.Fatalf("marshal recipe plan: %v", err)
-	}
-	if err := handler.gameData.GetCache().LoadTable(models.TableRecipePlan, []json.RawMessage{planRaw}); err != nil {
-		t.Fatalf("load recipe plan: %v", err)
 	}
 
 	var broadcastMethod string
@@ -2114,8 +2106,8 @@ func TestItemHandler_GetMakeColor_AcceptsStringRecipeID(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected colorPerList map, got %T", result["colorPerList"])
 	}
-	if makePer1, ok := colorPerList["makePer1"].(int); !ok || makePer1 != 75 {
-		t.Fatalf("expected makePer1=75, got %#v", colorPerList["makePer1"])
+	if makePer1, ok := colorPerList["makePer1"].(int); !ok || makePer1 != 100 {
+		t.Fatalf("expected makePer1=100 (recipe_plan rows must not apply to equipment), got %#v", colorPerList["makePer1"])
 	}
 }
 
