@@ -23,6 +23,9 @@ type pendingBookUse struct {
 	lifeSkillMessage      string
 	recipeSkillEntryID    int64
 	recipeSkillTemplateID int
+	combatSkillEntryID    int64
+	combatSkillTemplateID int
+	combatSkillName       string
 }
 
 func (h *Handler) prepareBookUse(ctx *rtmp.RPCContext, characterID int64, item *domainitem.Item) (*pendingBookUse, interface{}, bool) {
@@ -90,6 +93,12 @@ func (h *Handler) prepareBookUse(ctx *rtmp.RPCContext, characterID int64, item *
 	}
 
 	if pending.lifeSkillEntryID == 0 && pending.recipeSkillEntryID == 0 {
+		if response, handled := h.prepareCombatSkillBookUse(ctx, characterID, item, pending); handled {
+			return nil, response, true
+		}
+	}
+
+	if pending.lifeSkillEntryID == 0 && pending.recipeSkillEntryID == 0 && pending.combatSkillEntryID == 0 {
 		return nil, nil, false
 	}
 
@@ -106,6 +115,15 @@ func (h *Handler) rollbackBookUse(ctx context.Context, characterID int64, pendin
 			h.logger.Error("UseItem: failed to rollback life skill learn",
 				zap.Int64("character_id", characterID),
 				zap.Int64("skill_entry_id", pending.lifeSkillEntryID),
+				zap.Error(err))
+		}
+	}
+
+	if pending.combatSkillEntryID > 0 {
+		if err := h.skillService.DeleteSkill(ctx, pending.combatSkillEntryID); err != nil {
+			h.logger.Error("UseItem: failed to rollback combat skill learn",
+				zap.Int64("character_id", characterID),
+				zap.Int64("skill_entry_id", pending.combatSkillEntryID),
 				zap.Error(err))
 		}
 	}
@@ -135,6 +153,11 @@ func (h *Handler) finalizeBookUse(ctx *rtmp.RPCContext, char *character.Characte
 	if pending.recipeSkillTemplateID > 0 {
 		result["message"] = "Đã học công thức."
 		_ = ctx.Connection.SendCallback("onUpdateLearnedSkill", strconv.Itoa(pending.recipeSkillTemplateID))
+	}
+
+	if pending.combatSkillTemplateID > 0 {
+		result["message"] = "Đã học kỹ năng " + pending.combatSkillName + "."
+		h.sendCombatSkillLearnedUpdate(ctx, char, pending.combatSkillTemplateID)
 	}
 }
 
