@@ -22,8 +22,8 @@
 // Outbound helper (shared encoder):
 //   - updateMysTreBag(bagMap) pushes {slot:{mid,num}} to client
 //
-// NOTE: onGetMakeLimitTimes is now served here (reads real makeLimitTimes from state); the
-// legacy craft-package registration must be removed by main.go so this handler is authoritative.
+// NOTE: onGetMakeLimitTimes is served only here (reads real makeLimitTimes from state); the
+// unwired legacy craft package that also registered it has been deleted.
 package mysterytreasure
 
 import (

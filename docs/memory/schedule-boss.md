@@ -51,7 +51,7 @@ Layer-3 daily-encounter rows (`type=19, pos_map_id=200`: 2221, 2223, 2226, …, 
 
 ## Kill hook
 
-`internal/application/combat/service.go:EndBattle` — on PVE victory with `battle.ChannelID > 0` and `s.scheduleBoss != nil`, iterates enemy participants; for each `ParticipantTypeCreature` whose `EntityID` is a schedule boss, calls `Service.OnBossKilled`. `OnBossKilled` is idempotent (only `MarkKilled`s alive rows). Non-schedule-boss creature kills are no-ops at the service layer (the tier check rejects them).
+`internal/application/combat/service.go:EndBattle` — on PVE victory with `battle.ChannelID > 0` and `s.scheduleBoss != nil`, calls `Service.OnBossKilled(battle.BossCtx.BossNID)` when `battle.BossCtx.Source == "schedule"` (set by `StartNPCBattle` in `application/combat/npc_roster.go` when `hitNpc`/`clickBoss` targets a schedule boss nid). `OnBossKilled` is idempotent (only `MarkKilled`s alive rows). Non-schedule-boss creature kills are no-ops at the service layer (the tier check rejects them).
 
 ## Channel propagation
 

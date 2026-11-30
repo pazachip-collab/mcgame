@@ -10,7 +10,6 @@ import (
 	"time"
 
 	appscene "mcgame-server/internal/application/scene"
-	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	farmhandler "mcgame-server/internal/presentation/rtmp/handlers/farm"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -239,80 +238,6 @@ func (h *Handler) CreateBoss(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 
 	return nil, nil
-}
-
-func (h *Handler) ClickBoss(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	var bossID int
-	switch v := args[0].(type) {
-	case float64:
-		bossID = int(v)
-	case int:
-		bossID = v
-	default:
-		return nil, pkgerrors.ErrInvalidArgs
-	}
-
-	char, err := h.charService.GetByID(ctx.Context, characterID)
-	if err != nil {
-		return nil, err
-	}
-
-	h.logger.Info("ClickBoss",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID),
-		zap.Int("boss_id", bossID),
-		zap.Int("map_id", char.MapID))
-
-	if h.gameData == nil {
-		h.logger.Warn("Game data manager not set, cannot get boss info")
-		return nil, pkgerrors.ErrSystemError
-	}
-
-	var bossTemplate *models.NpcTemplate
-	npcTemplates := h.gameData.GetNPCsByMapID(char.MapID)
-	for _, npc := range npcTemplates {
-		if npc.GetID() == bossID {
-			bossTemplate = npc
-			break
-		}
-	}
-
-	if bossTemplate == nil {
-		h.logger.Warn("Boss not found",
-			zap.Int("boss_id", bossID),
-			zap.Int("map_id", char.MapID))
-		return nil, pkgerrors.ErrNotFound
-	}
-
-	bossData := map[string]interface{}{
-		"nid":     bossID,
-		"name":    bossTemplate.Name,
-		"resCode": int64(bossTemplate.ResCode),
-		"lv":      bossTemplate.Lv,
-		"classId": bossTemplate.ClassID,
-		"x":       int(bossTemplate.PosX),
-		"y":       int(bossTemplate.PosY),
-	}
-
-	if err := ctx.Connection.SendCallback("onClickBoss", bossData); err != nil {
-		h.logger.Warn("Failed to send onClickBoss callback",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Error(err))
-	}
-
-	return map[string]interface{}{
-		"success": true,
-		"bossId":  bossID,
-	}, nil
 }
 
 func (h *Handler) CanEnterWbMap(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {

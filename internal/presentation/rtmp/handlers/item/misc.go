@@ -59,35 +59,6 @@ func (h *Handler) Repair(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	}, nil
 }
 
-func (h *Handler) RepairAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
-		return nil, pkgerrors.ErrUnauthorized
-	}
-
-	result, err := h.itemService.RepairAll(ctx.Context, characterID)
-	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
-	}
-
-	if err := ctx.Connection.SendCallback("onUPP", map[string]interface{}{"money": result.NewMoney}); err != nil {
-		h.logger.Warn("Failed to send repair-all money update",
-			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Error(err))
-	}
-
-	h.logger.Info("All equipment repaired",
-		zap.Int64("character_id", characterID),
-		zap.Int64("total_cost", result.Cost),
-		zap.Int64("new_money", result.NewMoney))
-
-	return map[string]interface{}{
-		"success":   true,
-		"totalCost": result.Cost,
-		"money":     result.NewMoney,
-	}, nil
-}
-
 func (h *Handler) IsEquSid(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	h.logger.Info("IsEquSid called", zap.Uint32("conn_id", ctx.ConnID), zap.Any("args", args))
 	if len(args) < 1 {

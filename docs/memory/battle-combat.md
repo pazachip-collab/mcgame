@@ -170,6 +170,6 @@ Fixed 11 gaps between server implementation and Flash client expectations based 
 
 **Battle end result semantics**: result: 1 = Win (show battle report), result: 0 = Lose, result: 2 = Fled. Server previously sent result=1 for all non-flee endings.
 
-**Battle trigger RPCs**: `hitNpc` and `clickBoss` route through the combat handler. `clickNpc` is owned by the NPC handler; normal NPCs open interaction UI there, while quest-battle NPCs such as type `20` bridge back into combat by starting a standard PVE battle from the active quest kill target.
+**Battle trigger RPCs**: `hitNpc` and `clickBoss` route through the combat handler (`HitNpc` → `combat.Service.StartNPCBattle`). The enemy side is every `data_tbl_npc_creature` row of the NPC id at the table's levels (world boss = boss row + 9 minions; no player-level scaling), like the boss handbook. Only NPCs with no npc_creature rows fall back to `BuildNPCTemplateForCharacter` (reads the unseeded `player.npcs`). `scene.ClickBoss`/`onClickBoss` was dead (shadowed, client has no `onClickBoss`) and was deleted. `clickNpc` is owned by the NPC handler; normal NPCs open interaction UI there, while quest-battle NPCs such as type `20` bridge back into combat by starting a standard PVE battle from the active quest kill target.
 
 Files changed: internal/domain/combat/battle.go, turn_builder.go, turn_executor.go, internal/presentation/rtmp/handlers/combat/handler.go, commands.go.
