@@ -1,7 +1,8 @@
 // Open-sourced by BaoLT
 
 // Bootstrap ensures every (eligible boss, channel) pair has a state row.
-// Missing rows are seeded with is_alive=false and next_spawn_at = clock() + Cooldown.
+// Missing rows are seeded with is_alive=false and next_spawn_at = clock(), so the
+// scheduler spawns every boss on its first tick instead of after a full cooldown.
 package scheduleboss
 
 import (
@@ -25,7 +26,6 @@ func Bootstrap(ctx context.Context, state domain.StateRepo, configs []domain.Bos
 		if !cfg.Eligible() {
 			continue
 		}
-		next := now.Add(domain.Cooldown(cfg.Level, cfg.Kind))
 		for _, ch := range channelIDs {
 			key := domain.BossKey{NID: cfg.NID, ChannelID: ch}
 			if _, ok := existing[key]; ok {
@@ -35,7 +35,7 @@ func Bootstrap(ctx context.Context, state domain.StateRepo, configs []domain.Bos
 				NID:         cfg.NID,
 				ChannelID:   ch,
 				IsAlive:     false,
-				NextSpawnAt: next,
+				NextSpawnAt: now,
 			})
 		}
 	}

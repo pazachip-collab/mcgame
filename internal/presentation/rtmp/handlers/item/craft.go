@@ -1,6 +1,9 @@
 // Open-sourced by BaoLT
 
 // Crafting and material mixing handlers for equipment creation and material upgrading.
+// Equipment crafting (newMake/getMakeColor) never reads data_tbl_recipe_plan: its recipe_id
+// points at data_tbl_recipe (fashion sets, ids 1001-2093), not equipment templates, and the ids
+// collide with equipment template ids. Rates come from material levels or the fallback tier.
 package item
 
 import (
@@ -180,33 +183,6 @@ func craftPreviewRatesFromPlanAdapters(plans []interface {
 		}
 
 		rate := int(plan.GetRate())
-		if rate <= 0 {
-			continue
-		}
-
-		rates[previewIndex-1] += rate
-		hasRates = true
-	}
-
-	return rates, hasRates
-}
-
-func craftPreviewRatesFromRecipePlans(plans []*gamedatamodels.RecipePlanTemplate) (craftPreviewRates, bool) {
-	rates := craftPreviewRates{}
-	hasRates := false
-
-	for _, plan := range plans {
-		if plan == nil {
-			continue
-		}
-
-		resultColorCode := normalizeCraftPlanResultColorCode(int(plan.St))
-		previewIndex := craftPreviewIndexFromResultColorCode(resultColorCode)
-		if previewIndex <= 0 {
-			continue
-		}
-
-		rate := int(plan.Rate)
 		if rate <= 0 {
 			continue
 		}
@@ -771,36 +747,22 @@ func (h *Handler) NewMake(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return map[string]interface{}{"flag": false}, nil
 	}
 
-	var recipePlans []*gamedatamodels.RecipePlanTemplate
 	previewRates := craftPreviewRates{}
 	selectedPreviewIndex := 0
 	resultTier := 0
 	success := false
-	hasRecipePlans := false
 	if useCustomRates {
 		previewRates = customRates
 		selectedPreviewIndex, success, _ = selectCraftPreviewIndexWithFailure(previewRates, rand.Float64())
 	}
 
-	if h.gameData != nil {
-		recipePlans = h.gameData.GetRecipePlansByRecipeID(int(recipeID))
-	}
 	if !useCustomRates {
-		hasRecipePlans = len(recipePlans) > 0
-		if hasRecipePlans {
-			var hasRates bool
-			previewRates, hasRates = craftPreviewRatesFromRecipePlans(recipePlans)
-			if hasRates {
-				selectedPreviewIndex, success, _ = selectCraftPreviewIndexWithFailure(previewRates, rand.Float64())
-			}
-		} else {
-			selectedPreviewIndex = craftPreviewIndexFromResultColorCode(fallbackCraftTier(selections, equipTemplate))
-			if selectedPreviewIndex <= 0 {
-				selectedPreviewIndex = 1
-			}
-			previewRates[selectedPreviewIndex-1] = 100
-			success = true
+		selectedPreviewIndex = craftPreviewIndexFromResultColorCode(fallbackCraftTier(selections, equipTemplate))
+		if selectedPreviewIndex <= 0 {
+			selectedPreviewIndex = 1
 		}
+		previewRates[selectedPreviewIndex-1] = 100
+		success = true
 	}
 
 	if success {
@@ -857,8 +819,7 @@ func (h *Handler) NewMake(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.logger.Info("Item crafting failed",
 			zap.Int64("char_id", characterID),
 			zap.Int("recipe_id", int(recipeID)),
-			zap.Int("result_tier", resultTier),
-			zap.Bool("has_recipe_plans", hasRecipePlans))
+			zap.Int("result_tier", resultTier))
 		return map[string]interface{}{"flag": false}, nil
 	}
 
@@ -937,8 +898,7 @@ func (h *Handler) NewMake(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		zap.Int64("result_item_id", resultItem.ID),
 		zap.Bool("result_bound", resultShouldBind),
 		zap.Int("preview_index", selectedPreviewIndex),
-		zap.Int("result_tier", resultTier),
-		zap.Bool("has_recipe_plans", hasRecipePlans))
+		zap.Int("result_tier", resultTier))
 
 	h.checkBagCapacityWarning(ctx, characterID)
 
@@ -994,16 +954,12 @@ func (h *Handler) GetMakeColor(ctx *rtmp.RPCContext, args []interface{}) (interf
 		}, nil
 	}
 
-	plans := h.gameData.GetRecipePlansByRecipeID(int(recipeID))
-	previewRates, hasPlanRates := craftPreviewRatesFromRecipePlans(plans)
-	if len(plans) == 0 || !hasPlanRates {
-		previewIndex := craftPreviewIndexFromResultColorCode(fallbackCraftTier(selections, equipTemplate))
-		if previewIndex <= 0 {
-			previewIndex = 1
-		}
-		previewRates = craftPreviewRates{}
-		previewRates[previewIndex-1] = 100
+	previewIndex := craftPreviewIndexFromResultColorCode(fallbackCraftTier(selections, equipTemplate))
+	if previewIndex <= 0 {
+		previewIndex = 1
 	}
+	previewRates := craftPreviewRates{}
+	previewRates[previewIndex-1] = 100
 
 	return map[string]interface{}{
 		"canMake":      true,
