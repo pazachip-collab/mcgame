@@ -71,7 +71,7 @@ Star 0-7 failure: star stays the same. Star 8+ failure (upgrading to 9 or 10): s
 
 `EQUIPT_STAR_NUM = [1, 1.1, 1.21, 1.33, 1.46, 1.61, 1.77, 1.94, 2.14, 2.36, 2.6]`
 
-Applied to `mainPropNum1` and `mainPropNum2` ONLY during stat aggregation in `equip_stats.go`. Formula: `displayedValue = floor(basePropNum * EQUIPT_STAR_NUM[starLevel])`. Secondary props, bind props, gems, and set bonuses are NOT multiplied.
+Applied to `mainPropNum1` and `mainPropNum2` ONLY during stat aggregation, for character gear (`equip_stats.go`) and pet gear (`application/pet/equipment.go`). The table lives in `internal/domain/item/star.go` (`EquipStarMultiplier`, `ScaleByStar`). Formula: `displayedValue = floor(basePropNum * EQUIPT_STAR_NUM[starLevel])`. Secondary props, bind props, gems, and set bonuses are NOT multiplied.
 
 ### upgradeNum DTO Field
 

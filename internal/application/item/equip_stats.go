@@ -80,21 +80,9 @@ func mergeEquipmentStatBonuses(dst *character.EquipmentStatBonuses, src characte
 	}
 }
 
-var equipStarMultipliers = [11]float64{1, 1.1, 1.21, 1.33, 1.46, 1.61, 1.77, 1.94, 2.14, 2.36, 2.6}
-
-func equipStarMultiplier(starLevel int) float64 {
-	if starLevel <= 0 {
-		return 1
-	}
-	if starLevel >= len(equipStarMultipliers) {
-		return equipStarMultipliers[len(equipStarMultipliers)-1]
-	}
-	return equipStarMultipliers[starLevel]
-}
-
 func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
 	tpl := s.GetEquipmentTemplate(eq.TemplateID)
-	starMult := equipStarMultiplier(eq.StarLevel)
+	starMult := domainitem.EquipStarMultiplier(eq.StarLevel)
 
 	mainProp1 := equipPropertyInt(eq.Properties, "mainProp1")
 	mainPropNum1 := equipPropertyInt(eq.Properties, "mainPropNum1")

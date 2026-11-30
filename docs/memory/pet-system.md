@@ -212,6 +212,8 @@ Pet `EquipmentStatBonuses` mirrors the character struct: `Flat`, `Percent`, `Flo
 - raw 14, 26-32 → `Float` bonuses for special pet stats (Defy, ResiCritical, ResiDefy, EnhPhyHurt, EnhMagicHurt, BreakReborn, CriticalDamage, DebuffSuccRate)
 - everything else → `Flat`, keyed by raw prop id (1=HP, 2=MP, 4=Atk, 5=MAtk, 6=Def, 7=MDef, 8=Hit, 9=Dodge, 11=Speed, 12=Combo, 13=Crit, 14=PraDef, 15-16=ReduceHurt1/2, 17-19=Resi*, 34=Reborn)
 
+Pet equipment star level scales `mainPropNum1` / `mainPropNum2` by the same `EQUIPT_STAR_NUM` table as character gear (`domainitem.EquipStarMultiplier` / `ScaleByStar` in `internal/domain/item/star.go`, shared by both). `prop1/prop2` and `bindMainPropNum*` are not scaled.
+
 Application order inside `applyEquipmentBonuses`: flat → float → percent (percent applied LAST so it scales the flat additions, mirroring character's `applyPct`). Percent is supported only for HP/MP/Atk/MAtk/Def/MDef/Speed - the same canonical seven from `character.applyPercentBonus`.
 
 Skill bonuses (`SkillStatBonuses`) still apply AFTER `applyEquipmentBonuses` via a separate pass. This means equipment % and skill % currently compound multiplicatively across the two passes (within each pass, multiple sources sum first per character formula). If/when full additive aggregation between equipment and skills is required, fold skill bonuses into the equipment accumulator before applying.
