@@ -91,6 +91,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	oldSID := it.CalculateSID()
 
+	if h.returnScrollBlocked(ctx, it.TemplateID) {
+		return nil, nil
+	}
+
 	pendingBookUse, earlyResponse, handled := h.prepareBookUse(ctx, characterID, it)
 	if handled {
 		return earlyResponse, nil
@@ -182,6 +186,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		}
 
 		h.sendEffectCallbacks(ctx, result, char)
+		h.applyScrollFollowUps(ctx, characterID, result, usedItem.TemplateID)
 	}
 
 	h.logger.Info("Item used successfully",

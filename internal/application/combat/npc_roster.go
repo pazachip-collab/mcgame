@@ -11,8 +11,8 @@ import (
 	"context"
 	"fmt"
 
-	"mcgame-server/internal/domain/combat"
 	domainbossloot "mcgame-server/internal/domain/bossloot"
+	"mcgame-server/internal/domain/combat"
 )
 
 func (s *Service) BuildNPCRosterTemplates(npcID int) []NPCTemplateData {

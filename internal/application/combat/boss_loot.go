@@ -2,8 +2,10 @@
 
 // Boss loot rolling at battle end.
 // Two trigger paths feed the same calculator:
-//   schedule path - battle.BossCtx{Source: schedule} set by StartNPCBattle for a schedule_boss nid (see npc_roster.go)
-//   daily path    - battle.BossCtx populated by the daily handler (tier nil)
+//
+//	schedule path - battle.BossCtx{Source: schedule} set by StartNPCBattle for a schedule_boss nid (see npc_roster.go)
+//	daily path    - battle.BossCtx populated by the daily handler (tier nil)
+//
 // Rate scale and quest-gating semantics mirror calculateCreatureLootDrops in rewards.go.
 package combat
 
@@ -198,10 +200,11 @@ func (s *Service) calculateBossLootDrops(
 		slotType := s.resolveRewardSlotType(candidate.templateID)
 		var (
 			addedItem *domainitem.Item
+			parked    bool
 			err       error
 		)
 		if slotType == domainitem.SlotTypeBag {
-			addedItem, err = s.itemService.AddItemWithBindAndColor(ctx, recipient.EntityID, candidate.templateID, candidate.itemType, candidate.quantity, candidate.bound, colorCode)
+			addedItem, parked, err = s.itemService.AddItemOrTemporary(ctx, recipient.EntityID, candidate.templateID, candidate.itemType, candidate.quantity, candidate.bound, colorCode, candidate.quality)
 		} else {
 			addedItem, err = s.itemService.AddItemToSlot(ctx, recipient.EntityID, candidate.templateID, candidate.itemType, candidate.quantity, candidate.bound, slotType)
 		}
@@ -211,6 +214,9 @@ func (s *Service) calculateBossLootDrops(
 				zap.Int64("character_id", recipient.EntityID),
 				zap.Int("template_id", candidate.templateID),
 				zap.Error(err))
+			continue
+		}
+		if parked {
 			continue
 		}
 

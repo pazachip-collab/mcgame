@@ -45,6 +45,8 @@ type ItemEffectResult struct {
 	Message              string
 	ConsumeItem          bool
 	RefreshCharacterView bool
+	CharacterUpdates     map[string]interface{}
+	TeleportMapID        int
 }
 
 type GrantedMedalResult struct {
