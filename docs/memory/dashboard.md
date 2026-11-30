@@ -63,7 +63,10 @@ The `rate` column in `data.data_tbl_item_award` is a **non-negative weight**, no
    - `maxWeight = max(rate over pool)`, `roll = rng(1, maxWeight)`.
    - Eligible = pool rows where `rate >= roll`. If none qualify, all pool rows are eligible.
    - One row is picked uniformly from the eligible set.
-3. Final grant = all guaranteed rows + the one picked pool row.
+3. Rows with `payload.chance` (a percent, e.g. `{"chance": 20}`) roll on their own (`rng(1,100) <= chance`) and are added when they hit; they never join the pool.
+4. Final grant = all guaranteed rows + chance rows that hit + the one picked pool row.
+
+**Seed (B1, 2026-11-30):** `supabase/seeds/data_tbl_item_award.sql` has 538 rows for 258 use_type 1 bags of type 508/550, derived from the bag descriptions by exact item/equipment/creature name matching (only bags where every listed piece resolved). Listed contents are `guaranteed`; descriptions with "xác suất"/"ngẫu nhiên" and a plain list become a pool (one pick). Hand-set rows: 1201 (books 324/325/326x6), 6808 (3 Jery + 3 Kim Tước, Kim Tước is a guess for the missing "Khổng Tước xanh dương"), 5937 (pet 2145 q1.5 + 5938 at `chance` 20, rate guessed). Existing DBs get the same rows from `/mnt/project-files/item-use/b1-item-award-apply.sql` (inserts only for bags that have no rows yet). Bags not covered: generic texts ("nhiều phần quà"), titles/medals, Phù Văn runes, Ma Tâm, "【Tốn Phí】" bags, VIP bags.
 
 **Dashboard UI:** label is "Trọng số" (weight, no upper clamp), with a toggle "Phần thưởng cố định" that sets `payload.guaranteed`. An approx-% hint is shown per pool row: `rate / sum(pool weights)`.
 

@@ -116,6 +116,10 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Cấp độ không đủ!")
 			return nil, nil
 		}
+		if pkgerrors.Is(err, pkgerrors.ErrBagContentsUnknown) {
+			ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Túi quà này chưa có dữ liệu phần thưởng, vật phẩm không bị mất.")
+			return nil, nil
+		}
 		return rtmp.ErrorToResponse(err), nil
 	}
 
