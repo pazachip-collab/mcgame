@@ -5,7 +5,7 @@
 // (max 84, per the item text). The new counts go back to the client through onUPP (CharacterUpdates). Return scrolls
 // ("Hồi Phù") set TeleportMapID and the RTMP handler moves the player to that map's safe point after the character is
 // saved. A book or scroll that cannot apply (capacity already maxed, 2092 pet-bank book which has no server feature,
-// used during battle) is not consumed. Other type-500 items keep the old consume-only behaviour.
+// used during battle) is not consumed. The remaining type-500 items are handled in effect_scroll_extra.go.
 package item
 
 import (
@@ -47,7 +47,9 @@ func ReturnScrollDestination(templateID int) (int, bool) {
 	return mapID, ok
 }
 
-type scrollEffectHandler struct{}
+type scrollEffectHandler struct {
+	itemService *Service
+}
 
 func (h *scrollEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 	return int(tpl.Type) == 500
@@ -86,8 +88,7 @@ func (h *scrollEffectHandler) Apply(ctx context.Context, uctx *UseContext, char 
 		return result, nil
 	}
 
-	result.Message = fmt.Sprintf("Đã sử dụng %s.", tpl.Name)
-	return result, nil
+	return h.applyExtraScroll(ctx, char, tpl, result)
 }
 
 func applyPageExpansion(result *ItemEffectResult, current, max int, label string, set func(int)) *ItemEffectResult {

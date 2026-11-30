@@ -50,9 +50,14 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 			continue
 		}
 
+		charExp := result.ExpReward
+		if charExp > 0 {
+			charMul, _ := s.expBuffMultipliers(ctx, charID)
+			charExp = scaleReward(charExp, charMul)
+		}
 		leveledUp := false
-		if result.ExpReward > 0 {
-			leveledUp = char.GainExperience(result.ExpReward)
+		if charExp > 0 {
+			leveledUp = char.GainExperience(charExp)
 		}
 
 		if result.MoneyReward > 0 {
@@ -67,13 +72,13 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 		}
 
 		reward := result.EnsureCharacterReward(charID)
-		reward.ExpReward = result.ExpReward
+		reward.ExpReward = charExp
 		reward.MoneyReward = result.MoneyReward
 		reward.LeveledUp = leveledUp
 
 		s.logger.Info("Character rewards applied",
 			zap.Int64("char_id", charID),
-			zap.Int64("exp", result.ExpReward),
+			zap.Int64("exp", charExp),
 			zap.Int64("money", result.MoneyReward),
 			zap.Bool("leveled_up", leveledUp),
 			zap.Int("new_level", char.Level))
@@ -110,7 +115,9 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 			continue
 		}
 
-		leveledUp := battlePet.GainExperience(petExp)
+		_, petMul := s.expBuffMultipliers(ctx, p.EntityID)
+		ownerPetExp := scaleReward(petExp, petMul)
+		leveledUp := battlePet.GainExperience(ownerPetExp)
 		if err := s.petRepo.Save(ctx, battlePet); err != nil {
 			s.logger.Warn("Failed to save pet rewards",
 				zap.Int64("pet_id", battlePet.ID),
@@ -120,7 +127,7 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 
 		s.logger.Info("Pet rewards applied",
 			zap.Int64("pet_id", battlePet.ID),
-			zap.Int64("exp", petExp),
+			zap.Int64("exp", ownerPetExp),
 			zap.Bool("leveled_up", leveledUp),
 			zap.Int("new_level", battlePet.Level))
 	}

@@ -50,6 +50,7 @@ type Service struct {
 	bossLoot           *appbossloot.Service
 	bossDailyWins      BossDailyWinRecorder
 	rewardRates        RewardRates
+	expBuffs           ExpBuffProvider
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
 	gamedataManagerMu  sync.RWMutex

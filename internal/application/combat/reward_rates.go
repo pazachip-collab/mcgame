@@ -5,9 +5,11 @@
 // drop_multiplier, gold_multiplier), so dashboard changes apply without a restart.
 // Experience is also scaled by the battle map's exp_multi (data_tbl_map).
 // Non-positive multipliers fall back to 1.0. Drop rates stay on the 1..50000 scale.
+// Per-character exp buffs (EXP books, titles) come from ExpBuffProvider and scale each character's and pet's share.
 package combat
 
 import (
+	"context"
 	"math"
 
 	domcombat "mcgame-server/internal/domain/combat"
@@ -23,6 +25,22 @@ type RewardRates interface {
 
 func (s *Service) SetRewardRates(rates RewardRates) {
 	s.rewardRates = rates
+}
+
+type ExpBuffProvider interface {
+	ExpMultipliers(ctx context.Context, characterID int64) (float64, float64)
+}
+
+func (s *Service) SetExpBuffProvider(provider ExpBuffProvider) {
+	s.expBuffs = provider
+}
+
+func (s *Service) expBuffMultipliers(ctx context.Context, characterID int64) (float64, float64) {
+	if s.expBuffs == nil {
+		return 1, 1
+	}
+	charMul, petMul := s.expBuffs.ExpMultipliers(ctx, characterID)
+	return positiveMultiplier(charMul), positiveMultiplier(petMul)
 }
 
 func (s *Service) expRateMultiplier() float64 {

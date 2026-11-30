@@ -42,6 +42,7 @@ type Handler struct {
 	questNotify         *questhandler.QuestNotifyHelper
 	accountRepo         auth.AccountRepository
 	battleInfoLookup    func(string) (*combatdomain.Battle, error)
+	encounterBuffs      EncounterBuffReader
 	logger              *zap.Logger
 }
 
@@ -98,6 +99,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("hitNpc", h.HitNpc)
 	dispatcher.Register("clickBoss", h.HitNpc)
 	dispatcher.Register("cbom", h.CheckBattleOnMove)
+	dispatcher.Register("cb", h.CheckBattleStill)
 	dispatcher.Register("battleFieldGetInfo", h.GetBattleInfo)
 	dispatcher.Register("battlePlayEnd", h.EndBattle)
 	dispatcher.Register("battleReplayEnd", h.BattleReplayEnd)

@@ -1,13 +1,19 @@
 // Open-sourced by BaoLT
 
 // Random encounter detection and creature selection for map movement.
+// cbom (posX, posY) rolls an encounter while walking; cb (no args) is polled by the client every ~2.2 s while buff
+// 1203 (Gặp Địch Tại Chỗ) is active and always rolls a fight. Encounter buffs: 313 Không Gặp Địch suppresses every
+// encounter, 314 Gặp Địch (Sách Gặp Địch Điên Cuồng) makes every roll succeed, 1365 Mãn Quái uses the largest enemy
+// group for the party size. The random-encounter cooldown still applies to all of them.
 package combat
 
 import (
+	"context"
 	"math/rand"
 	"strconv"
 
 	appcombat "mcgame-server/internal/application/combat"
+	appitem "mcgame-server/internal/application/item"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -44,6 +50,14 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
+	return h.checkRandomEncounter(ctx, posX, posY, false)
+}
+
+func (h *Handler) CheckBattleStill(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.checkRandomEncounter(ctx, -1, -1, true)
+}
+
+func (h *Handler) checkRandomEncounter(ctx *rtmp.RPCContext, posX, posY int, still bool) (interface{}, error) {
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
 		return nil, pkgerrors.ErrUnauthorized
@@ -83,7 +97,8 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 		}
 	}
 
-	if isSafeMap {
+	buffs := h.activeEncounterBuffs(ctx, characterID)
+	if isSafeMap || buffs[appitem.BuffNoEncounter] || (still && !buffs[appitem.BuffEncounterOnStill]) {
 		return map[string]interface{}{
 			"success":     true,
 			"inBattle":    false,
@@ -105,6 +120,9 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 		if mapTemplate != nil {
 			encounterRate = normalizeEncounterRate(mapTemplate.BasicBattleRate)
 		}
+	}
+	if encounterRate > 0 && (still || buffs[appitem.BuffConstantEncounter]) {
+		encounterRate = 1
 	}
 	if encounterRate <= 0 {
 		return map[string]interface{}{
@@ -132,7 +150,11 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 			if playerCount <= 0 {
 				playerCount = 1
 			}
-			enemyCount := clampEnemyCountToMap(h.getEnemyCountForPlayers(playerCount), h.gameData.GetMap(currentMapID))
+			rawEnemyCount := h.getEnemyCountForPlayers(playerCount)
+			if buffs[appitem.BuffFullEnemyGroup] {
+				rawEnemyCount = maxEnemyCountForPlayers(playerCount)
+			}
+			enemyCount := clampEnemyCountToMap(rawEnemyCount, h.gameData.GetMap(currentMapID))
 
 			selectedMapCreatures := h.selectRandomMapCreatures(mapCreatures, enemyCount)
 			mapLevel := 0
@@ -246,6 +268,32 @@ func normalizeEncounterRate(raw float64) float64 {
 		return maxRandomEncounterRate
 	}
 	return raw
+}
+
+type EncounterBuffReader interface {
+	ActiveBuffIDs(ctx context.Context, characterID int64) map[int]bool
+}
+
+func (h *Handler) SetEncounterBuffReader(reader EncounterBuffReader) {
+	h.encounterBuffs = reader
+}
+
+func (h *Handler) activeEncounterBuffs(ctx *rtmp.RPCContext, characterID int64) map[int]bool {
+	if h.encounterBuffs == nil {
+		return map[int]bool{}
+	}
+	return h.encounterBuffs.ActiveBuffIDs(ctx.Context, characterID)
+}
+
+func maxEnemyCountForPlayers(playerCount int) int {
+	switch playerCount {
+	case 2:
+		return 4
+	case 3, 4, 5:
+		return 5
+	default:
+		return 2
+	}
 }
 
 func (h *Handler) getEnemyCountForPlayers(playerCount int) int {

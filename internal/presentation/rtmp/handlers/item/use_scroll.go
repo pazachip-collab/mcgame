@@ -2,7 +2,8 @@
 
 // useItem follow-ups for type-500 scrolls: expansion books push their new capacity through onUPP
 // (bagSlotNum / bankSlotNum / petMaxNum), and return scrolls teleport to the city's safe point after the character
-// has been saved, reusing performTransport. Return scrolls are refused (not consumed) during battle.
+// has been saved, reusing performTransport. Return scrolls and teleport books (Sách Ragnarok, Sách Dịch Chuyển Mật
+// Đạo) are refused (not consumed) during battle.
 package item
 
 import (
@@ -13,10 +14,10 @@ import (
 )
 
 func (h *Handler) returnScrollBlocked(ctx *rtmp.RPCContext, templateID int) bool {
-	if _, ok := appitem.ReturnScrollDestination(templateID); !ok || ctx.Connection == nil || !ctx.Connection.IsInBattle() {
+	if _, ok := appitem.ScrollTeleportDestination(templateID); !ok || ctx.Connection == nil || !ctx.Connection.IsInBattle() {
 		return false
 	}
-	ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Không thể dùng phù hồi thành khi đang chiến đấu.")
+	ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Không thể dịch chuyển khi đang chiến đấu.")
 	return true
 }
 
