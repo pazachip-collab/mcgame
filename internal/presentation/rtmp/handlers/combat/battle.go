@@ -488,13 +488,8 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	var skillID int
-	switch v := args[0].(type) {
-	case float64:
-		skillID = int(v)
-	case int:
-		skillID = v
-	default:
+	skillID, ok := parseSkillLearnInt(args[0])
+	if !ok {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
@@ -542,31 +537,6 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		zap.Int("skill_id", skillID))
 
 	return true, nil
-}
-
-func parseSkillLearnPosition(args []interface{}) (*int, bool, error) {
-	if len(args) < 2 {
-		return nil, false, nil
-	}
-
-	switch v := args[1].(type) {
-	case float64:
-		position := int(v)
-		if position <= 0 {
-			return nil, true, nil
-		}
-		return &position, true, nil
-	case int:
-		position := v
-		if position <= 0 {
-			return nil, true, nil
-		}
-		return &position, true, nil
-	case nil:
-		return nil, true, nil
-	default:
-		return nil, false, pkgerrors.ErrInvalidArgs
-	}
 }
 
 func shouldResolveDefeatedPlayerBattle(battle *combatdomain.Battle, characterID int64) bool {
