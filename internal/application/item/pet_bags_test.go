@@ -543,3 +543,49 @@ func loadCreatureTemplate(t *testing.T, manager *gamedata.Manager, template mode
 		t.Fatalf("load creature template: %v", err)
 	}
 }
+
+
+func TestUseItem_PetBagMatchesCreatureByNamePrefix(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID:          5937,
+		Name:        "Túi Quà Đại Thánh",
+		Type:        550,
+		UseType:     1,
+		Description: "Chứa pet Đại Thánh phẩm chất 1.5+\n(Cấp độ mang theo cấp 50)\nXác suất nhận 1 Quả Đào Ngàn Năm",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2146, Name: "Đại Thánh Chí Tôn【Tiến Hóa】"})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2145, Name: "Đại Thánh Chí Tôn"})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 495, Name: "Thánh Long"})
+
+	svc.SetGameDataManager(manager)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+
+	item := &domainitem.Item{ID: 24, CharacterID: 1, TemplateID: 5937, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, StackCount: 1}
+	repo.items[item.ID] = item
+
+	if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, item.ID, nil); err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	if len(petService.templateIDs) != 1 || petService.templateIDs[0] != 2145 {
+		t.Fatalf("ContractPets() templateIDs = %v, want [2145]", petService.templateIDs)
+	}
+}
+
+func TestParsePetBagQuality(t *testing.T) {
+	cases := map[string]float64{
+		"Chứa pet Đại Thánh phẩm chất 1.5+\n(Cấp độ mang theo cấp 50)": 1.5,
+		"Chứa pet Kim Ngưu Bảo Bảo phẩm chất 1,3":                       1.3,
+		"Chứa pet Kim Ngưu":                                            0,
+	}
+	for text, want := range cases {
+		if got := parsePetBagQuality(text); got != want {
+			t.Fatalf("parsePetBagQuality(%q) = %v, want %v", text, got, want)
+		}
+	}
+}

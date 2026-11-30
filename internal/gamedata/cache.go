@@ -1545,6 +1545,18 @@ func (c *Cache) GetSceneItemInstanceByTid(tid int) *models.SceneitemInstanceTemp
 	return nil
 }
 
+func (c *Cache) GetSceneItemInstancesByMap(mapID int) []*models.SceneitemInstanceTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	var out []*models.SceneitemInstanceTemplate
+	for _, instance := range c.sceneItemInstance {
+		if int(instance.PosMapID) == mapID {
+			out = append(out, instance)
+		}
+	}
+	return out
+}
+
 // Stats returns cache statistics
 func (c *Cache) Stats() map[string]int {
 	c.mu.RLock()

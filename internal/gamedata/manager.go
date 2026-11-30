@@ -343,6 +343,10 @@ func (m *Manager) GetSceneItemInstanceByTid(tid int) *models.SceneitemInstanceTe
 	return m.cache.GetSceneItemInstanceByTid(tid)
 }
 
+func (m *Manager) GetSceneItemInstancesByMap(mapID int) []*models.SceneitemInstanceTemplate {
+	return m.cache.GetSceneItemInstancesByMap(mapID)
+}
+
 // Query methods
 
 // GetQuestsByLevel returns all quests available for a level range

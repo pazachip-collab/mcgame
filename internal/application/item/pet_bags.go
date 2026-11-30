@@ -40,7 +40,16 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 		return nil, true, err
 	}
 
-	pets, err := s.petService.ContractPets(ctx, char.ID, templateIDs)
+	var pets []*domainpet.Pet
+	if quality := parsePetBagQuality(tpl.Name + " " + tpl.Description); quality > 0 {
+		if awardPetService, ok := s.petService.(petAwardQualityContractService); ok {
+			pets, err = awardPetService.ContractPetsWithAwardQuality(ctx, char.ID, templateIDs, quality)
+		} else {
+			pets, err = s.petService.ContractPetsWithQuality(ctx, char.ID, templateIDs, int(quality*10+0.5))
+		}
+	} else {
+		pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
+	}
 	if err != nil {
 		return nil, true, err
 	}
@@ -90,8 +99,12 @@ func (s *Service) resolvePetBagTemplateIDs(tpl *models.ItemTemplateTemplate) ([]
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
-	candidates := collectPetSummonCandidates(text, s.gameDataRec.GetAllCreatures())
+	creatures := s.gameDataRec.GetAllCreatures()
+	candidates := collectPetSummonCandidates(text, creatures)
 	if len(candidates) == 0 {
+		if id := matchPetByNamePrefix(text, creatures); id > 0 {
+			return []int{id}, nil
+		}
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
@@ -235,6 +248,55 @@ func matchSinglePet(text string, alias string, templateID int) []petSummonCandid
 		})
 	}
 	return result
+}
+
+var petBagQualityPattern = regexp.MustCompile(`(?i)phẩm\s*chất\s*(\d+(?:[.,]\d+)?)`)
+
+func parsePetBagQuality(text string) float64 {
+	m := petBagQualityPattern.FindStringSubmatch(text)
+	if len(m) < 2 {
+		return 0
+	}
+	q, err := strconv.ParseFloat(strings.Replace(m[1], ",", ".", 1), 64)
+	if err != nil || q <= 0 || q > 5 {
+		return 0
+	}
+	return q
+}
+
+func matchPetByNamePrefix(text string, creatures []*models.CreatureTemplate) int {
+	words := strings.Fields(text)
+	for i, w := range words {
+		if w != "pet" {
+			continue
+		}
+		rest := words[i+1:]
+		maxK := len(rest)
+		if maxK > 5 {
+			maxK = 5
+		}
+		for k := maxK; k >= 2; k-- {
+			phrase := strings.Join(rest[:k], " ")
+			bestID := 0
+			for _, creature := range creatures {
+				if creature == nil || creature.ID <= 0 {
+					continue
+				}
+				for _, alias := range creatureSummonAliases(creature.Name) {
+					if alias == phrase || strings.HasPrefix(alias, phrase+" ") {
+						if bestID == 0 || int(creature.ID) < bestID {
+							bestID = int(creature.ID)
+						}
+						break
+					}
+				}
+			}
+			if bestID > 0 {
+				return bestID
+			}
+		}
+	}
+	return 0
 }
 
 func hasExplicitPetCount(candidates []petSummonCandidate) bool {
