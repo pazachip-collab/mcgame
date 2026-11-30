@@ -206,11 +206,11 @@ func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcom
 				continue
 			}
 
-			effectiveRate := rate
+			effectiveRate := s.scaledLootRate(rate)
 			if !domainbossloot.IsCurrencyRewardType(tableType) {
 				templateID := int(lootEntry.ItemID)
 				if anyRecipientNeedsItemForQuest(eligibleRecipients, activeQuestsByCharacter, templateID) {
-					effectiveRate = min(rate*questItemDropRateMultiplier, 50000)
+					effectiveRate = min(effectiveRate*questItemDropRateMultiplier, maxLootRate)
 				}
 			}
 			if rand.Intn(50000)+1 > effectiveRate {

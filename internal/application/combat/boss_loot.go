@@ -141,7 +141,7 @@ func (s *Service) calculateBossLootDrops(
 				continue
 			}
 
-			effectiveRate := entry.Rate
+			effectiveRate := s.scaledLootRate(entry.Rate)
 			if !domainbossloot.IsCurrencyRewardType(entry.Type) {
 				if anyRecipientNeedsItemForQuest(eligibleRecipients, activeQuestsByCharacter, entry.ItemID) {
 					effectiveRate = min(effectiveRate*questItemDropRateMultiplier, 50000)

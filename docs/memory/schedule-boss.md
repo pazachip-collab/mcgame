@@ -72,7 +72,7 @@ No new RPC was added. Initial scene join continues to flow through `onCreateNpcs
 
 ## Bootstrap
 
-`internal/application/scheduleboss/bootstrap.go:Bootstrap(ctx, state, configs, channelIDs, clock)` — runs once on server start. Iterates the explicit `channelIDs` slice (built in `cmd/gameserver/main.go` from `cfg.Gateway.Lines[].ID`). For every (TierNormal config × channelID) pair, if no state row exists, inserts `is_alive=false, next_spawn_at = boot_time + Cooldown(level, kind)`. Existing rows are left alone (idempotent across restarts). With a 3-line gateway and 35 normal bosses, expect 35 × 3 = 105 state rows; with 7 lines, 35 × 7 = 245.
+`internal/application/scheduleboss/bootstrap.go:Bootstrap(ctx, state, configs, channelIDs, clock)` — runs once on server start. Iterates the explicit `channelIDs` slice (built in `cmd/gameserver/main.go` from `cfg.Gateway.Lines[].ID`). For every (TierNormal config × channelID) pair, if no state row exists, inserts `is_alive=false, next_spawn_at = boot_time`, so the first scheduler tick (≤30s) spawns every boss. (Before 2026-11-30 it was `boot_time + Cooldown`, which left a fresh database without world bosses for 4–12h.) Existing rows are left alone (idempotent across restarts). With a 3-line gateway and 35 normal bosses, expect 35 × 3 = 105 state rows; with 7 lines, 35 × 7 = 245.
 
 ## Open follow-ups
 
