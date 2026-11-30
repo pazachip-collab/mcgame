@@ -4,6 +4,7 @@
 package shop
 
 import (
+	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -73,6 +74,8 @@ func getCurrencyName(currencyType int) string {
 		return "Điểm Hoạt Động Đấu Trường Thú"
 	case 69:
 		return "Điểm ShowTime 2"
+	case character.CurrencyExPoint:
+		return "Điểm thưởng"
 	default:
 		return "Điểm"
 	}
@@ -94,6 +97,8 @@ func getCurrencyKey(currencyType int) string {
 		return "shopGold"
 	case 64:
 		return "mcbeans"
+	case character.CurrencyExPoint:
+		return "exPoint"
 	case 0:
 		return "honor"
 	default:
