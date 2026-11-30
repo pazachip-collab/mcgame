@@ -47,6 +47,7 @@ type Service struct {
 	catchHandler       combat.CatchHandler
 	scheduleBoss       *appsb.Service
 	bossLoot           *appbossloot.Service
+	bossDailyWins      BossDailyWinRecorder
 	logger             *zap.Logger
 	gamedataManager    *gamedata.Manager
 	gamedataManagerMu  sync.RWMutex
@@ -489,6 +490,10 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 
 	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {
 		s.dispatchScheduleBossKills(battle)
+	}
+
+	if winner == combat.SidePlayer {
+		s.recordBossDailyWin(ctx, battle)
 	}
 
 	s.applyCharacterRewards(ctx, battle, result)

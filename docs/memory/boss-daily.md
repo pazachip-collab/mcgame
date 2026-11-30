@@ -64,3 +64,9 @@ a plain click. See `docs/research/2026-05-14_01_BOSS_DAILY_NPC_MAPPING_RESEARCH.
 full 58-row table and the four daily-only entries (2218 Thủy Tinh Bào lv55, 2275 Mehdi
 Urboss, 2567 Buli, 2568 Bula) that have no world counterpart, plus the `WildList` cluster
 whose world rows also live on `pos_map_id=200`.
+
+## Win flag and quick battle (2026-11-30)
+
+- `dfd[bid]` ("defeated today") is no longer written when a battle starts. Every handbook battle carries `BossCtx{Source: "daily", DailyBossID: bid}`; when `combat.EndBattle` sees a player win with `DailyBossID > 0` it calls `BossDailyService.RecordBossDailyWin` for each player character (`application/combat/boss_daily_win.go`). Losing no longer unlocks the quick-battle button.
+- `bossDailyFinishByCard(bid)` (`handlers/activity/boss_daily_card.go`): requires `dfd[bid]`, consumes one attempt (same per-boss `num` / cooldown rules as `bossDailyBattle`) and one **Phiếu Chiến Đấu Nhanh Sổ Tay Ma Thú (item 7012)**, then calls `combat.AutoWinPVEBattle` with the same `data_tbl_npc_creature` team. Rewards (EXP, money, pet EXP, creature loot, boss loot, rate multipliers) go through the normal `EndBattle` pipeline and are pushed with the combat handler's `DeliverBattleRewards` (same callbacks as `battlePlayEnd`). The client calls with a null responder, so failures use `onRedMsg` (texts from `BOSS_DAILY_PANEL[22]`/`[24]`), success sends `onBlueMsg` and a fresh `onOpenBossDailyPanel`.
+- Still not enforced: the 16/day `total`, and the reduced reward for Wild-list bosses.

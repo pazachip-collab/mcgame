@@ -68,6 +68,7 @@ type Handler struct {
 	rtmpServer       *rtmp.Server
 	startedActSvc    *appactivity.StartedActivityService
 	eventBus         *appevents.Bus
+	battleRewards    BattleRewardDeliverer
 }
 
 func NewHandler(itemService *appitem.Service, logger *zap.Logger) *Handler {

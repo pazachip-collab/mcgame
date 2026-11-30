@@ -11,11 +11,9 @@ import (
 	"time"
 
 	appcombat "mcgame-server/internal/application/combat"
-	domainchar "mcgame-server/internal/domain/character"
 	combatdomain "mcgame-server/internal/domain/combat"
 	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/infrastructure/rtmp"
-	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -405,65 +403,7 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 	characterID, _ = strconv.ParseInt(ctx.CharacterID, 10, 64)
 	rewardDTO := result.ToDTOForCharacter(characterID)
-	playerParticipant := battle.GetParticipant(fmt.Sprintf("%d", characterID))
-	if playerParticipant != nil {
-		char, charErr := h.charService.GetByID(ctx.Context, characterID)
-		if charErr == nil {
-			char.CurrentHP = playerParticipant.CurrentHP
-			char.CurrentMP = playerParticipant.CurrentMP
-			char.CurrentSP = playerParticipant.CurrentSP
-			if err := h.charService.Save(ctx.Context, char); err != nil {
-				h.logger.Warn("Failed to save character HP after battle", zap.Error(err))
-			} else {
-				rewardSnapshot := result.CharacterReward(characterID)
-				expReward := int64(0)
-				leveledUp := false
-				skills := []map[string]interface{}{}
-				if rewardSnapshot != nil {
-					expReward = rewardSnapshot.ExpReward
-					leveledUp = rewardSnapshot.LeveledUp
-				}
-				if leveledUp && h.skillService != nil {
-					loadedSkills, skillErr := h.skillService.GetSkillsForCallback(ctx.Context, characterID)
-					if skillErr != nil {
-						h.logger.Warn("Failed to build skill callback payload after battle level up",
-							zap.Int64("character_id", characterID),
-							zap.Error(skillErr))
-					} else {
-						skills = loadedSkills
-					}
-				}
-				var bonusesPtr *domainchar.EquipmentStatBonuses
-				if h.itemService != nil {
-					bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, characterID)
-					bonusesPtr = &bonuses
-				}
-				sendBattleCharacterProgressCallbacks(ctx.Connection, char, expReward, leveledUp, bonusesPtr, skills)
-				battlePet, hasBattlePet := playerBattlePetParticipantByOwner(battle.Participants, ctx.CharacterID)
-				if hasBattlePet && h.petService != nil {
-					refreshedPet, petErr := h.petService.GetPetDetail(ctx.Context, characterID, battlePet.EntityID)
-					if petErr != nil {
-						h.logger.Warn("Failed to load battle pet for progress refresh",
-							zap.Int64("character_id", characterID),
-							zap.Error(petErr))
-					} else if refreshedPet != nil {
-						sendBattlePetProgressCallbacks(ctx.Connection, refreshedPet, refreshedPet.Level > battlePet.Level)
-					}
-				}
-				sendBattleRewardItemCallbacks(ctx.Connection, rewardDTO, h.gameData)
-				if pets, ok := rewardDTO["pets"].([]map[string]interface{}); ok {
-					for _, petReward := range pets {
-						if petData, ok := petReward["pet"].(map[string]interface{}); ok {
-							_ = ctx.Connection.SendCallback("onAddPet", petData)
-						}
-					}
-				}
-				if h.itemService != nil {
-					rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
-				}
-			}
-		}
-	}
+	h.sendBattleProgressCallbacks(ctx, characterID, battle, result, rewardDTO)
 
 	if h.battleService != nil {
 		h.battleService.ClearBattleDeadlines(battleID)

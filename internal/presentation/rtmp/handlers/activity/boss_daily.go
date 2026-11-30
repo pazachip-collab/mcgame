@@ -1,6 +1,7 @@
 // Open-sourced by BaoLT
 
 // Boss daily panel handlers return panel data and notify client callbacks.
+// Every handbook battle carries BossCtx.DailyBossID so a win records dfd (see boss_daily_card.go).
 package activity
 
 import (
@@ -95,13 +96,7 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, err
 	}
 
-	if scheduleNID, tier, ok := h.bossDailyService.ResolveBossNIDByDailyID(context.Background(), bossID); ok {
-		battle.BossCtx = &combatdomain.BossContext{
-			BossNID: scheduleNID,
-			Source:  "daily",
-			Tier:    tier,
-		}
-	}
+	battle.BossCtx = h.bossDailyBossContext(bossID)
 
 	if err := h.bossDailyService.CommitBossDailyState(context.Background(), characterID, validation.State); err != nil {
 		h.logger.Error("BossDailyBattle: failed to commit boss daily state",
@@ -240,25 +235,6 @@ func sendBossDailyBattleStartCallbacks(ctx *rtmp.RPCContext, characterID int64, 
 			logger.Warn("BossDailyBattle: failed to send char state callback", zap.Error(err))
 		}
 	}
-}
-
-func (h *Handler) BossDailyFinishByCard(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	_, characterID, err := h.characterID(ctx, "BossDailyFinishByCard")
-	if err != nil {
-		return nil, err
-	}
-	if len(args) < 1 {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	bossID, ok := parseIntArg(args[0])
-	if !ok {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-	err = h.bossDailyService.BossDailyFinishByCard(context.Background(), characterID, bossID)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]interface{}{"result": 0}, nil
 }
 
 func defaultBossDailyPayload() map[string]interface{} {
