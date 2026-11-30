@@ -226,66 +226,6 @@ func (s *Service) CleanupExpiredItems(ctx context.Context) (int64, error) {
 	return count, nil
 }
 
-type TeleportDestination struct {
-	MapID int
-	X     int
-	Y     int
-}
-
-func (s *Service) GetTeleportDestination(sourceGateID int) (*TeleportDestination, error) {
-	if s.gameDataManager == nil {
-		s.logger.Warn("Game data manager not set, cannot lookup teleport destination")
-		return nil, nil
-	}
-
-	sourceGate := s.gameDataManager.GetSceneItemInstance(sourceGateID)
-	if sourceGate == nil {
-		s.logger.Warn("Source gate not found",
-			zap.Int("source_gate_id", sourceGateID))
-		return nil, nil
-	}
-
-	// Use From field to find the destination gate (From points to the destination gate ID)
-	destGateID := int(sourceGate.From)
-	if destGateID == 0 {
-		s.logger.Warn("Missing 'from' field in source gate",
-			zap.Int("source_gate_id", sourceGateID))
-		return nil, nil
-	}
-
-	destGate := s.gameDataManager.GetSceneItemInstance(destGateID)
-	if destGate == nil {
-		s.logger.Warn("Destination gate not found",
-			zap.Int("source_gate_id", sourceGateID),
-			zap.Int("dest_gate_id", destGateID))
-		return nil, nil
-	}
-
-	destMapID := int(destGate.PosMapID)
-	if destMapID == 0 {
-		s.logger.Error("Invalid destination map ID in gate",
-			zap.Int("dest_gate_id", destGateID),
-			zap.Int("pos_map_id", destMapID))
-		return nil, nil
-	}
-
-	destX := int(destGate.PosX)
-	destY := int(destGate.PosY)
-
-	s.logger.Debug("Looked up teleport destination",
-		zap.Int("source_gate_id", sourceGateID),
-		zap.Int("dest_gate_id", destGateID),
-		zap.Int("dest_map", destMapID),
-		zap.Int("dest_x", destX),
-		zap.Int("dest_y", destY))
-
-	return &TeleportDestination{
-		MapID: destMapID,
-		X:     destX + 100,
-		Y:     destY + 100,
-	}, nil
-}
-
 type NPCClientData struct {
 	InstanceID int
 	NID        int
