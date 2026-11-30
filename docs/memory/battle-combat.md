@@ -110,6 +110,8 @@ Participant struct carries 10 additional combat stats from equipment: Counter, C
 
 `basicBattleRate` interpretation: Client stores values like `50` for normal field maps. Server treats whole-number map rates as per-thousand values, so `50` becomes `5%` (previously treated as 50%). Standard `50` rate maps tuned to approximately 6%.
 
+Random encounter creature pick (`handlers/combat/encounter_selection.go`): each enemy slot rolls 0-100 against every `map_creature` row's `start_rate`/`end_rate`, including `boss_flag` 1/2 rows (the rare/elite row usually owns the last 0.5-1%). At most one rare/elite per battle; a second rare hit or a roll in a rate gap falls back to a random `boss_flag = 0` row. Maps whose rows are all boss rows (437, 100) never trigger random encounters. Rare/elite templates skip player-level normalization (they keep their own level). Enemy count is clamped to the map's `basic_min_num`/`basic_max_num` when set (seed values are 1..10, so the 1-5 per-party count is unchanged). Seed `basic_battle_rate` is only ever `0` or `50`, so the per-map rate already reduces to "no encounters" vs the 0.3 floor.
+
 Encounter template normalization: Random encounter enemies built from capped level. Creature combat stats use template `att*` fields instead of pet-quality `apt*` values. Large raw `life` values normalized before mapping to battle HP.
 
 ## Revive System

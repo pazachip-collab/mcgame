@@ -292,7 +292,7 @@ func addPetEquipmentItemBonuses(bonuses *domainpet.EquipmentStatBonuses, item *d
 		mainProp1 = int(template.MainProp1)
 		mainPropNum1 = int(template.MainPropNum1)
 	}
-	addPetEquipmentPropBonus(bonuses, mainProp1, mainPropNum1)
+	addPetEquipmentPropBonus(bonuses, mainProp1, domainitem.ScaleByStar(mainPropNum1, item.StarLevel))
 
 	bindNum1 := petEquipmentItemPropValue(item.Properties, "bindMainPropNum1")
 	if bindNum1 > 0 {
@@ -305,7 +305,7 @@ func addPetEquipmentItemBonuses(bonuses *domainpet.EquipmentStatBonuses, item *d
 		mainProp2 = int(template.MainProp2)
 		mainPropNum2 = int(template.MainPropNum2)
 	}
-	addPetEquipmentPropBonus(bonuses, mainProp2, mainPropNum2)
+	addPetEquipmentPropBonus(bonuses, mainProp2, domainitem.ScaleByStar(mainPropNum2, item.StarLevel))
 
 	bindNum2 := petEquipmentItemPropValue(item.Properties, "bindMainPropNum2")
 	if bindNum2 > 0 {

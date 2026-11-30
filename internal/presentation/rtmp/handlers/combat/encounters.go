@@ -9,7 +9,6 @@ import (
 
 	appcombat "mcgame-server/internal/application/combat"
 	combatdomain "mcgame-server/internal/domain/combat"
-	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -127,25 +126,15 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 
 	if roll < encounterRate && h.gameData != nil {
 		mapCreatures := h.gameData.GetMapCreaturesByMapID(currentMapID)
-		normalCreatures := make([]*models.MapCreatureTemplate, 0, len(mapCreatures))
-		for _, mc := range mapCreatures {
-			if mc.BossFlag == 0 {
-				normalCreatures = append(normalCreatures, mc)
-			}
-		}
-
-		if len(normalCreatures) > 0 {
+		if hasNormalMapCreature(mapCreatures) {
 			battleRoster := h.eligibleBattleRoster(ctx.Context, characterID, currentMapID)
 			playerCount := len(battleRoster)
 			if playerCount <= 0 {
 				playerCount = 1
 			}
-			enemyCount := h.getEnemyCountForPlayers(playerCount)
-			if enemyCount > len(normalCreatures) {
-				enemyCount = len(normalCreatures)
-			}
+			enemyCount := clampEnemyCountToMap(h.getEnemyCountForPlayers(playerCount), h.gameData.GetMap(currentMapID))
 
-			selectedMapCreatures := h.selectRandomMapCreatures(normalCreatures, enemyCount)
+			selectedMapCreatures := h.selectRandomMapCreatures(mapCreatures, enemyCount)
 			mapLevel := 0
 			if mt := h.gameData.GetMap(currentMapID); mt != nil {
 				mapLevel = int(mt.Level)
@@ -275,28 +264,4 @@ func (h *Handler) getEnemyCountForPlayers(playerCount int) int {
 		minEnemies, maxEnemies = 1, 2
 	}
 	return minEnemies + rand.Intn(maxEnemies-minEnemies+1)
-}
-
-func (h *Handler) selectRandomMapCreatures(entries []*models.MapCreatureTemplate, count int) []*models.MapCreatureTemplate {
-	if len(entries) == 0 || count <= 0 {
-		return nil
-	}
-
-	selected := make([]*models.MapCreatureTemplate, 0, count)
-	for i := 0; i < count; i++ {
-		roll := rand.Float64() * 100
-		var match *models.MapCreatureTemplate
-		for _, entry := range entries {
-			if roll >= entry.StartRate && roll < entry.EndRate {
-				match = entry
-				break
-			}
-		}
-		if match == nil {
-			match = entries[rand.Intn(len(entries))]
-		}
-		selected = append(selected, match)
-	}
-
-	return selected
 }
