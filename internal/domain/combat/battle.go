@@ -617,9 +617,10 @@ type Battle struct {
 }
 
 type BossContext struct {
-	BossNID int
-	Source  string
-	Tier    string
+	BossNID     int
+	Source      string
+	Tier        string
+	DailyBossID int
 }
 
 func NewBattle(battleType BattleType, mapID int) *Battle {
