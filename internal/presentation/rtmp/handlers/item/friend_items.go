@@ -3,6 +3,8 @@
 package item
 
 import (
+	"time"
+
 	"fmt"
 	"strconv"
 	"strings"
@@ -318,8 +320,19 @@ func (h *Handler) applyPopularityItem(ctx *rtmp.RPCContext, args []interface{}, 
 	return nil, nil
 }
 
+// consumePreferredItem pays for a use-item action with one of templateIDs.
+// Time-limited items (7 ngày, 30 ngày...) stay in the bag and can be used again
+// until they expire; single-use items lose one from their stack. The returned
+// item is the one that paid, whether or not it was consumed.
 func (h *Handler) consumePreferredItem(ctx *rtmp.RPCContext, characterID int64, templateIDs []int) (*domainitem.Item, int, error) {
-	return h.itemService.ConsumeItemByTemplateIDs(ctx.Context, characterID, templateIDs)
+	use, err := h.itemService.UseOrConsumeItemByTemplateIDs(ctx.Context, characterID, templateIDs, time.Now())
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, expired := range use.Expired {
+		h.sendConsumedItemCallback(ctx, expired)
+	}
+	return use.Item, use.TemplateID, nil
 }
 
 func (h *Handler) resolveTargetCharacter(ctx *rtmp.RPCContext, rawName string) (*domainchar.Character, error) {

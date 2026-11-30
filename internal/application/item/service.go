@@ -303,6 +303,131 @@ func (s *Service) ConsumeItemByTemplateIDs(ctx context.Context, charID int64, te
 	return nil, 0, nil
 }
 
+// TimedItemUse is the result of UseOrConsumeItemByTemplateIDs.
+type TimedItemUse struct {
+	// Item is the item that paid for the action (nil when none was found).
+	Item *item.Item
+	// TemplateID is Item's template.
+	TemplateID int
+	// Consumed is true when Item lost one from its stack (single-use item).
+	// A time-limited item that is still valid is used without being consumed.
+	Consumed bool
+	// ExpiresAt is set when Item is a time-limited item.
+	ExpiresAt *time.Time
+	// Expired lists time-limited items found expired and deleted from the bag.
+	Expired []*item.Item
+}
+
+// itemExpiresAt returns when a time-limited item stops working, or nil when the
+// item's template has no time limit (t <= 0). The limit counts from the moment
+// the item was created in the bag.
+func (s *Service) itemExpiresAt(it *item.Item) *time.Time {
+	if it == nil {
+		return nil
+	}
+	tpl := s.GetItemTemplate(it.TemplateID)
+	if tpl == nil || tpl.T <= 0 || it.CreatedAt.IsZero() {
+		return nil
+	}
+	expiresAt := it.CreatedAt.Add(time.Duration(tpl.T * float64(time.Minute)))
+	return &expiresAt
+}
+
+// UseOrConsumeItemByTemplateIDs pays for a repeatable action (for example a
+// teleport) with one of templateIDs from the bag. Time-limited items (template
+// t > 0) can be used any number of times until they expire, so they are not
+// consumed; the one expiring soonest is preferred. Expired ones are deleted.
+// When no valid time-limited item exists, the first single-use item found in
+// templateIDs order is consumed, like ConsumeItemByTemplateIDs.
+func (s *Service) UseOrConsumeItemByTemplateIDs(ctx context.Context, charID int64, templateIDs []int, now time.Time) (*TimedItemUse, error) {
+	result := &TimedItemUse{}
+	if len(templateIDs) == 0 {
+		return result, nil
+	}
+
+	items, err := s.itemRepo.FindByCharacterAndSlotType(ctx, charID, item.SlotTypeBag)
+	if err != nil {
+		return nil, err
+	}
+
+	wanted := make(map[int]struct{}, len(templateIDs))
+	for _, id := range templateIDs {
+		wanted[id] = struct{}{}
+	}
+
+	var timed *item.Item
+	var timedExpiresAt *time.Time
+	byTemplate := make(map[int]*item.Item, len(items))
+	for _, it := range items {
+		if _, ok := wanted[it.TemplateID]; !ok {
+			continue
+		}
+		expiresAt := s.itemExpiresAt(it)
+		if expiresAt == nil {
+			if _, exists := byTemplate[it.TemplateID]; !exists {
+				byTemplate[it.TemplateID] = it
+			}
+			continue
+		}
+		if !now.Before(*expiresAt) {
+			if err := s.itemRepo.Delete(ctx, it.ID); err != nil {
+				return nil, err
+			}
+			it.StackCount = 0
+			result.Expired = append(result.Expired, it)
+			s.logger.Info("Time-limited item expired and removed",
+				zap.Int64("character_id", charID),
+				zap.Int("template_id", it.TemplateID),
+				zap.Int64("item_id", it.ID),
+				zap.Time("expires_at", *expiresAt))
+			continue
+		}
+		if timed == nil || expiresAt.Before(*timedExpiresAt) {
+			timed = it
+			timedExpiresAt = expiresAt
+		}
+	}
+
+	if timed != nil {
+		result.Item = timed
+		result.TemplateID = timed.TemplateID
+		result.ExpiresAt = timedExpiresAt
+		return result, nil
+	}
+
+	for _, templateID := range templateIDs {
+		target, ok := byTemplate[templateID]
+		if !ok {
+			continue
+		}
+
+		target.StackCount--
+		if target.StackCount <= 0 {
+			if err := s.itemRepo.Delete(ctx, target.ID); err != nil {
+				return nil, err
+			}
+			target.StackCount = 0
+		} else {
+			if err := s.itemRepo.UpdateStack(ctx, target.ID, target.StackCount); err != nil {
+				return nil, err
+			}
+		}
+
+		s.logger.Info("Item consumed by template ID",
+			zap.Int64("character_id", charID),
+			zap.Int("template_id", templateID),
+			zap.Int64("item_id", target.ID),
+			zap.Int("remaining_stack", target.StackCount))
+
+		result.Item = target
+		result.TemplateID = templateID
+		result.Consumed = true
+		return result, nil
+	}
+
+	return result, nil
+}
+
 func (s *Service) getMaxSlots(ctx context.Context, charID int64, slotType item.SlotType) int {
 	switch slotType {
 	case item.SlotTypeBag:
