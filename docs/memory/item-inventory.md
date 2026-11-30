@@ -224,4 +224,10 @@ Special item RPCs: `changeNameByCard`, `changeCharSex`, `useGoodCard`, `useWeddi
 
 Temp bag rewards: effect handlers can set `TempBagItems` in result, dispatched as `warnTemporaryBag` callback.
 
+Type-500 scrolls (`application/item/effect_scroll.go`, follow-ups in `handlers/item/use_scroll.go`), 2026-11-30:
+- Expansion books: 325 bag page +1 (max 7 → `onUPP({bagSlotNum})`), 324 bank page +1 (max 5 → `onUPP({bankSlotNum})`), 326 pet slot +1 (max 84 per item text → `onUPP({petMaxNum})`). At max the book is not consumed and a mid message is shown. 2092 (pet bank book) is not consumed: there is no pet bank on the server.
+- Return scrolls (`ReturnScrollDestination`): 3→1 Xuất Vân, 286→9 Đông Huyền, 287→10 Tinh Linh, 717→31 Tiên Lạp, 716→38 Bàng Bối, 711→11 Linh Vũ, 712→12 Bàn Địa, 715→13 Liêu Vân, 999→25 Lưu Hỏa, 713→32 Thiên Khung, 714→39 Huyền Lâm. `useItem` saves the character, then calls `performTransport` to the map's safe point. Refused (not consumed) while in battle.
+
+Temporary bag ("Túi tạm thời", `TemporaryBagPanel`, not the life-skill tBag at slots 80-99): `application/item/temporary_bag.go` keeps an in-memory per-character list. Battle loot (creature and boss) goes through `AddItemOrTemporary`. When the bag has no free slot, the drop is parked (max 30 entries) and pushed with `warnTemporaryBag([{idx, ti, ii, n, q, ...}])` (ti 29 item / 19 equipment). `addSingleItemToBag(index)` (0-based list position) and `addAllToBag` claim through `AddItemWithBindAndColor`, push `onAddCharactorSlot` per claimed item and re-send the remaining list. The list is not persisted. The client `CallBack.warnTemporaryBag` is not decompiled, so the payload keys are inferred from the panel (`ti/ii/n/q`) and still need an in-game check.
+
 Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`

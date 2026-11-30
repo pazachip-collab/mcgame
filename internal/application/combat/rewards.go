@@ -308,10 +308,11 @@ func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcom
 		}
 		var (
 			addedItem *domainitem.Item
+			parked    bool
 			err       error
 		)
 		if slotType == domainitem.SlotTypeBag {
-			addedItem, err = s.itemService.AddItemWithBindAndColor(ctx, recipient.EntityID, candidate.templateID, candidate.itemType, quantity, candidate.bound, colorCode)
+			addedItem, parked, err = s.itemService.AddItemOrTemporary(ctx, recipient.EntityID, candidate.templateID, candidate.itemType, quantity, candidate.bound, colorCode, candidate.quality)
 		} else {
 			addedItem, err = s.itemService.AddItemToSlot(ctx, recipient.EntityID, candidate.templateID, candidate.itemType, quantity, candidate.bound, slotType)
 		}
@@ -321,6 +322,9 @@ func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcom
 				zap.Int64("character_id", recipient.EntityID),
 				zap.Int("template_id", candidate.templateID),
 				zap.Error(err))
+			continue
+		}
+		if parked {
 			continue
 		}
 

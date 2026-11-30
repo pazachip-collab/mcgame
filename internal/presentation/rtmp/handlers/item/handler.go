@@ -197,6 +197,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("openmxTempSlot", h.MxOpenSlot)
 	dispatcher.Register("mxBagSort", h.MxBagSort)
 	dispatcher.Register("tempBagSort", h.TempBagSort)
+	dispatcher.Register("addSingleItemToBag", h.AddSingleItemToBag)
+	dispatcher.Register("addAllToBag", h.AddAllToBag)
 	dispatcher.Register("oneKeyOpenAllMXTemp", h.OneKeyOpenAllMXTemp)
 	dispatcher.Register("addtItemFromBag", h.MoveItem)
 	dispatcher.Register("addmxFromBag", h.MoveItem)

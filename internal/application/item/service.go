@@ -74,6 +74,7 @@ type Service struct {
 	typeHandlers        map[int]ItemEffectHandler
 	awardHandler        *awardEffectHandler
 	fallbackHandlers    []ItemEffectHandler
+	temporaryBag        temporaryBagStore
 }
 
 type RepairResult struct {
@@ -1236,6 +1237,12 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 	}
 	if r.RefreshCharacterView {
 		result["refresh_character_view"] = true
+	}
+	if len(r.CharacterUpdates) > 0 {
+		result["character_updates"] = r.CharacterUpdates
+	}
+	if r.TeleportMapID > 0 {
+		result["teleport_map_id"] = r.TeleportMapID
 	}
 	return result
 }

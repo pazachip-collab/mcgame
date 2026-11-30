@@ -330,6 +330,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	rtmpServer := rtmp.NewServer(cfg.RTMP, log, dispatcher)
 	rtmpServer.SetPlayerCache(playerCache)
+	itemService.SetTemporaryBagNotifier(itemhandler.NewTemporaryBagNotifier(rtmpServer))
 	rtmpServer.SetChatLinkResolver(chatfmt.NewGameDataLinkResolver(gameDataManager, itemRepo))
 
 	var sbService *appsb.Service
