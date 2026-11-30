@@ -379,7 +379,7 @@ func TestLearnSkillFromBookRejectsMismatchedPetClassID(t *testing.T) {
 			9001: {
 				ID:          9001,
 				CharacterID: 1,
-				TemplateID:  3216,
+				TemplateID:  1155,
 				StackCount:  1,
 			},
 		},
@@ -470,16 +470,21 @@ func newPetSkillBookGameData(t *testing.T) *gamedata.Manager {
 
 	loadTable(models.TableCreature, `{"id":1001,"name":"Test Pet","apt_strength":10,"apt_agility":10,"apt_stamina":10,"apt_intelligence":10,"apt_energy":10,"grow_base":1,"element":1,"q_level":3}`)
 	loadTable(models.TableCreature,
-		`{"id":1001,"name":"Test Pet","apt_strength":10,"apt_agility":10,"apt_stamina":10,"apt_intelligence":10,"apt_energy":10,"grow_base":1,"element":1,"q_level":3,"class_ids":3}`,
-		`{"id":1002,"name":"Other Test Pet","apt_strength":10,"apt_agility":10,"apt_stamina":10,"apt_intelligence":10,"apt_energy":10,"grow_base":1,"element":1,"q_level":3,"class_ids":2}`,
+		`{"id":1001,"name":"Test Pet","apt_strength":10,"apt_agility":10,"apt_stamina":10,"apt_intelligence":10,"apt_energy":10,"grow_base":1,"element":1,"q_level":3,"class_id":3,"class_ids":3}`,
+		`{"id":1002,"name":"Other Test Pet","apt_strength":10,"apt_agility":10,"apt_stamina":10,"apt_intelligence":10,"apt_energy":10,"grow_base":1,"element":1,"q_level":3,"class_id":2,"class_ids":2}`,
+		`{"id":722,"name":"Công Chúa Ác Ma","apt_strength":10,"apt_agility":10,"apt_stamina":10,"apt_intelligence":10,"apt_energy":10,"grow_base":1,"element":0,"q_level":3,"class_id":5,"class_ids":10}`,
 	)
 	loadTable(models.TableItemTemplate,
-		`{"id":3216,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","kind":5,"type":506,"use_type":2,"prop_type":237,"skill_id":0}`,
+		`{"id":3216,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","kind":5,"type":506,"use_type":2,"prop_type":237,"skill_id":0,"req_class":"|1|2|3|4|5|6|"}`,
+		`{"id":1155,"name":"Hắc Dạ Ma Ảnh","kind":5,"type":506,"use_type":2,"skill_id":0,"req_class":"|5|"}`,
+		`{"id":1293,"name":"Tiếng Nói Ác Ma","kind":5,"type":506,"use_type":2,"skill_id":0,"req_class":"|5|"}`,
 		`{"id":4000,"name":"Táo","kind":5,"type":550,"use_type":1,"prop_type":0,"skill_id":0}`,
 	)
 	loadTable(models.TableSkill,
 		`{"id":5527,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2113,"level":1,"cre_kind":"3|3"}`,
 		`{"id":5528,"name":"Thụ Bì Ngoại Sáo Siêu Cấp","code_name":"thu_bi_ngoai_sao_super","buff_id":2114,"level":2,"cre_kind":"3|3"}`,
+		`{"id":2807,"name":"Hắc Dạ Ma Ảnh","level":1,"cre_kind":"5|1"}`,
+		`{"id":3288,"name":"Ác Ma Chi Ngữ","level":1,"cre_kind":"5|2"}`,
 	)
 	loadTable(models.TableBuff,
 		`{"id":2113,"percent_flag":1,"prop1":1,"prop_num1":22}`,

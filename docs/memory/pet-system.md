@@ -128,14 +128,16 @@ Login and scene-enter payloads also need `showPetObj` when `showPetId > 0`; send
 
 ## Pet Skill Eligibility Rule
 
-`TBL_SKILL.cre_kind` is not only a quality flag for pet skill books. For class-bound pet skills it encodes `classIds|qLevel`.
+Pet hệ is `TBL_CREATURE.class_id` (1 người, 2 dã thú, 3 thực vật, 4 máy, 5 ác ma, 6 rồng, 7 boss). `TBL_CREATURE.class_ids` is a pet group (10 = evolvable divine pets, 11, 12, ...) and is not the hệ: `Công Chúa Ác Ma` has `class_id = 5`, `class_ids = 10`.
 
-- the first segment matches `TBL_CREATURE.class_ids`
-- the second segment is the minimum pet `qLevel`
-- `petBook` should reject the book with responder failure `f = 2` when the pet class or quality does not match
-- runtime validation should read from `pet.CreatureData` first, because `enrichPet()` refreshes that block from `TBL_CREATURE` before the learn flow continues
-- example: `Thụ Bì Ngoại Sáo Siêu Cấp` uses `cre_kind = 3|3`, so only pets with `classIds = 3` and `qLevel >= 3` can learn it
-- skills with `cre_kind = 0` are treated as unrestricted by pet class; this is an inference from live data where common books like `Man Lực`, `Ma Tâm`, and `Trì Độn` use `0`
+- the hệ restriction comes from the book item `TBL_ITEM_TEMPLATE.req_class` (pipe list such as `|5|` or `|1|2|3|4|5|6|`), checked against the pet `class_id`
+- `TBL_SKILL.cre_kind` is `hệ|qLevel`; the second segment is the minimum pet `qLevel` and is always enforced; the first segment is only used as a fallback when the book has no `req_class`
+- reason: many all-class passive books (`Thụ Bì Ngoại Sáo`, `Vẻ Ngoài Yếu Ớt`, `Mật Thư`, `Cấm Kỵ`) have `req_class = |1|2|3|4|5|6|` and say any pet can learn them, while their skill `cre_kind` hệ segment is a single hệ
+- `petBook` rejects with responder failure `f = 2` when the pet hệ or quality does not match
+- runtime validation reads `pet.CreatureData["classId"]` / `["qLevel"]` first, then the `TBL_CREATURE` template
+- books whose item name does not match a skill name are mapped in `petSkillBookSkillAliases` (`internal/application/pet/skill_book_rules.go`): 1176 → 3245, 1293 → 3288, 1320 → 3308, 1321 → 3309, 1322 → 3310
+- still unresolved: random books `Yếu Quyết Hệ ... Sơ/Trung/Cao Cấp` (no random-learn logic yet), `Long Nhan Huyết Mạch` (1130), `Thánh Thú Hủy Diệt - *`, and a few other books with no matching skill
+- pet equipment still uses `petSkillClassID` (`class_ids`); not reviewed here
 
 ## Pet Equipment Contract
 
