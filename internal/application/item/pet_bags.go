@@ -25,6 +25,7 @@ type petSummonCandidate struct {
 	End        int
 	Alias      string
 	MatchKind  int
+	Groups     int
 }
 
 func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Character, tpl *models.ItemTemplateTemplate) (map[string]interface{}, bool, error) {
@@ -40,7 +41,28 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 		return nil, true, err
 	}
 
-	pets, err := s.petService.ContractPets(ctx, char.ID, templateIDs)
+	bundle := s.rollPetBagBundle(parsePetBagBundledItems(tpl.Description, s.gameDataRec))
+	if checker, ok := s.petService.(petCapacityChecker); ok {
+		hasCapacity, capErr := checker.HasPetCapacity(ctx, char.ID, len(templateIDs))
+		if capErr != nil {
+			return nil, true, capErr
+		}
+		if !hasCapacity {
+			return nil, true, pkgerrors.ErrInventoryFull
+		}
+	}
+	if len(bundle) > 0 {
+		if capErr := s.ensurePetBagBundleCapacity(ctx, char.ID, bundle); capErr != nil {
+			return nil, true, capErr
+		}
+	}
+
+	pets, err := s.contractPetBagPets(ctx, char.ID, templateIDs, petBagQuality(tpl.Description))
+	if err != nil {
+		return nil, true, err
+	}
+
+	grantedItems, err := s.grantPetBagBundle(ctx, char.ID, bundle)
 	if err != nil {
 		return nil, true, err
 	}
@@ -54,8 +76,9 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 	}
 
 	result := map[string]interface{}{
-		"pets":     petDTOs,
-		"raw_pets": pets,
+		"pets":          petDTOs,
+		"raw_pets":      pets,
+		"granted_items": grantedItems,
 	}
 
 	if len(petDTOs) == 1 {
@@ -79,20 +102,28 @@ func isPetSummonBoxTemplate(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func (s *Service) resolvePetBagTemplateIDs(tpl *models.ItemTemplateTemplate) ([]int, error) {
-	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
+	nameText := normalizePetSummonText(tpl.Name + " " + tpl.Description)
+	text := normalizePetSummonText(tpl.Description)
 	if text == "" {
-		return nil, pkgerrors.ErrCannotUseItem
+		return nil, pkgerrors.ErrBagContentsUnknown
 	}
-	if strings.Contains(text, " chon nhan ") || strings.Contains(text, " tu chon ") || strings.Contains(text, " 1 trong ") || strings.Contains(text, " mo chon nhan ") {
+	if strings.Contains(nameText, " chon nhan ") || strings.Contains(nameText, " tu chon ") || strings.Contains(nameText, " 1 trong ") || strings.Contains(nameText, " mo chon nhan ") {
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 	if strings.Contains(text, " pet he ") {
-		return nil, pkgerrors.ErrCannotUseItem
+		return nil, pkgerrors.ErrBagContentsUnknown
 	}
 
-	candidates := collectPetSummonCandidates(text, s.gameDataRec.GetAllCreatures())
+	creatures := s.gameDataRec.GetAllCreatures()
+	candidates := collectPetSummonCandidates(text, creatures)
 	if len(candidates) == 0 {
-		return nil, pkgerrors.ErrCannotUseItem
+		candidates = collectPetPrefixCandidates(text, creatures)
+	}
+	if len(candidates) == 0 {
+		return nil, pkgerrors.ErrBagContentsUnknown
+	}
+	if countExplicitPetGroups(text) > countExplicitCandidates(candidates) {
+		return nil, pkgerrors.ErrBagContentsUnknown
 	}
 
 	if strings.Contains(text, " hoac ") && !hasExplicitPetCount(candidates) {
@@ -108,10 +139,26 @@ func (s *Service) resolvePetBagTemplateIDs(tpl *models.ItemTemplateTemplate) ([]
 	}
 
 	if len(templateIDs) == 0 {
-		return nil, pkgerrors.ErrCannotUseItem
+		return nil, pkgerrors.ErrBagContentsUnknown
 	}
 
 	return templateIDs, nil
+}
+
+var explicitPetGroupPattern = regexp.MustCompile(`\d+\s+pet\s+\S`)
+
+func countExplicitPetGroups(text string) int {
+	return len(explicitPetGroupPattern.FindAllStringIndex(text, -1))
+}
+
+func countExplicitCandidates(candidates []petSummonCandidate) int {
+	total := 0
+	for _, candidate := range candidates {
+		if candidate.MatchKind >= 2 {
+			total += candidate.Groups
+		}
+	}
+	return total
 }
 
 func collectPetSummonCandidates(text string, creatures []*models.CreatureTemplate) []petSummonCandidate {
@@ -158,10 +205,12 @@ func collectPetSummonCandidates(text string, creatures []*models.CreatureTemplat
 	for _, candidate := range selected {
 		existing, ok := merged[candidate.TemplateID]
 		if !ok {
+			candidate.Groups = 1
 			merged[candidate.TemplateID] = candidate
 			continue
 		}
 		existing.Count += candidate.Count
+		existing.Groups++
 		merged[candidate.TemplateID] = existing
 	}
 
@@ -326,6 +375,10 @@ func (h *petBagEffectHandler) Apply(ctx context.Context, uctx *UseContext, char 
 
 	if rawPets, ok := raw["raw_pets"].([]*domainpet.Pet); ok {
 		result.Pets = rawPets
+	}
+
+	if granted, ok := raw["granted_items"].([]*GrantedItemResult); ok {
+		result.GrantedItems = append(result.GrantedItems, granted...)
 	}
 
 	return result, nil

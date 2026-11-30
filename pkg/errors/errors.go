@@ -2,7 +2,10 @@
 
 package errors
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // Domain errors
 var (
@@ -63,6 +66,7 @@ var (
 	ErrCannotStack        = errors.New("cannot stack items")
 	ErrCannotUseItem      = errors.New("cannot use item")
 	ErrInvalidTempBagItem = errors.New("invalid item for this temporary bag")
+	ErrBagContentsUnknown = fmt.Errorf("bag contents unknown: %w", ErrCannotUseItem)
 )
 
 // Infrastructure errors

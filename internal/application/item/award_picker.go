@@ -3,6 +3,8 @@
 // Box award picker: applies v38-style weighted single-pick semantics.
 // Guaranteed rows (payload.guaranteed == true) are always included; the
 // remaining pool contributes exactly one weighted reward per box open.
+// Rows with payload.chance (a percent) roll on their own and are added when the
+// roll succeeds; they never join the weighted pool.
 package item
 
 import (
@@ -32,6 +34,12 @@ func (p *awardPicker) Pick(itemID int, awards []*models.ItemAwardTemplate) []*mo
 	)
 	for _, a := range awards {
 		if a == nil {
+			continue
+		}
+		if chance, ok := a.ChancePercent(); ok {
+			if chance > 0 && p.rngOrMin(1, 100) <= chance {
+				guaranteed = append(guaranteed, a)
+			}
 			continue
 		}
 		if a.IsGuaranteed() {

@@ -53,6 +53,23 @@ func (t *ItemAwardTemplate) ToDTO() map[string]interface{} {
 
 const AwardPayloadGuaranteedKey = "guaranteed"
 
+const AwardPayloadChanceKey = "chance"
+
+func (t *ItemAwardTemplate) ChancePercent() (int, bool) {
+	if t == nil || t.Payload == nil {
+		return 0, false
+	}
+	switch x := t.Payload[AwardPayloadChanceKey].(type) {
+	case float64:
+		return int(x), true
+	case int:
+		return x, true
+	case int64:
+		return int(x), true
+	}
+	return 0, false
+}
+
 func (t *ItemAwardTemplate) IsGuaranteed() bool {
 	if t == nil || t.Payload == nil {
 		return false
