@@ -116,6 +116,20 @@ func (r *VIPShopRepository) RecordPurchase(
 	return inserted, nil
 }
 
+func (r *VIPShopRepository) DeletePurchase(ctx context.Context, characterID, rotationEpoch int64, slotID int32) error {
+	const query = `
+		DELETE FROM shop.vip_shop_character_purchase
+		WHERE character_id = $1
+		  AND rotation_epoch = $2
+		  AND shop_slot_id = $3
+	`
+
+	if _, err := r.db.pool.Exec(ctx, query, characterID, rotationEpoch, slotID); err != nil {
+		return pkgerrors.Wrap(err, "failed to release vip shop purchase")
+	}
+	return nil
+}
+
 func (r *VIPShopRepository) GetRefreshCount(ctx context.Context, characterID int64, dayBucket time.Time) (int32, error) {
 	const query = `
 		SELECT refresh_count

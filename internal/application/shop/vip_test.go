@@ -355,6 +355,15 @@ func (r *fakeVIPShopRepo) RecordPurchase(ctx context.Context, characterID, rotat
 	return true, nil
 }
 
+func (r *fakeVIPShopRepo) DeletePurchase(ctx context.Context, characterID, rotationEpoch int64, slotID int32) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if bag := r.purchases[characterID][rotationEpoch]; bag != nil {
+		delete(bag, slotID)
+	}
+	return nil
+}
+
 func (r *fakeVIPShopRepo) GetRefreshCount(ctx context.Context, characterID int64, dayBucket time.Time) (int32, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
