@@ -185,7 +185,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("dropItem", h.DropItem)
 	dispatcher.Register("bagSort", h.BagSort)
 	dispatcher.Register("repair", h.Repair)
-	dispatcher.Register("repairAll", h.RepairAll)
 	dispatcher.Register("isEquSid", h.IsEquSid)
 	dispatcher.Register("moveItemToPage", h.MoveItemToPage)
 	dispatcher.Register("useMultiItem", h.UseMultiItem)

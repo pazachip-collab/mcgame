@@ -16,6 +16,7 @@ import (
 	apppet "mcgame-server/internal/application/pet"
 	appquest "mcgame-server/internal/application/quest"
 	appsb "mcgame-server/internal/application/scheduleboss"
+	domainbossloot "mcgame-server/internal/domain/bossloot"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/domain/creature"
@@ -135,31 +136,20 @@ func (s *Service) dispatchScheduleBossKills(battle *combat.Battle) {
 		killerID = p.EntityID
 		break
 	}
-	type killTarget struct {
-		nid int
-	}
-	targets := make([]killTarget, 0)
-	for _, e := range battle.GetParticipantsBySide(combat.SideEnemy) {
-		if e == nil || e.EntityType != combat.ParticipantTypeCreature {
-			continue
-		}
-		targets = append(targets, killTarget{nid: int(e.EntityID)})
-	}
-	if len(targets) == 0 {
+	if battle.BossCtx == nil || battle.BossCtx.BossNID <= 0 || battle.BossCtx.Source != string(domainbossloot.SourceSchedule) {
 		return
 	}
+	nid := battle.BossCtx.BossNID
 	channelID := battle.ChannelID
 	scheduleBoss := s.scheduleBoss
 	logger := s.logger
 	go func() {
 		bgCtx := context.Background()
-		for _, t := range targets {
-			if err := scheduleBoss.OnBossKilled(bgCtx, t.nid, channelID, killerID); err != nil {
-				logger.Warn("schedule boss kill hook failed",
-					zap.Int("nid", t.nid),
-					zap.Int("channel_id", channelID),
-					zap.Error(err))
-			}
+		if err := scheduleBoss.OnBossKilled(bgCtx, nid, channelID, killerID); err != nil {
+			logger.Warn("schedule boss kill hook failed",
+				zap.Int("nid", nid),
+				zap.Int("channel_id", channelID),
+				zap.Error(err))
 		}
 	}()
 }

@@ -44,7 +44,7 @@ Two detection mechanisms feed the same calculator:
 
 | Trigger | Detection | BossNID source | Tier source |
 | --- | --- | --- | --- |
-| schedule kill | `enemy.EntityID` matches `scheduleboss.ConfigCache` | `enemy.EntityID` | `cfg.Tier` |
+| schedule kill | `battle.BossCtx{Source: "schedule"}` set by `combat.Service.StartNPCBattle` when the hit NPC id is in `scheduleboss.ConfigCache` | the NPC id (`schedule_boss.nid`) | `cfg.Tier` |
 | daily kill | `battle.BossCtx` populated by handler | resolved from `daily_id` via `bossloot.Service.ResolveBossNIDByDailyID` | inherited from the linked schedule_boss row in the same resolver call |
 
 The daily handler `BossDailyBattle` (`internal/presentation/rtmp/handlers/activity/boss_daily.go`) sets `battle.BossCtx = &combatdomain.BossContext{BossNID: scheduleNID, Source: "daily", Tier: tier}` immediately after `StartPVEBattleWithMultipleEnemies`. The Postgres function `data.lookup_schedule_boss_by_daily_id` returns both `nid` and `tier` so a daily-kill loot row with `tier_filter='mythic'` still fires when the linked schedule_boss is mythic.
@@ -114,8 +114,6 @@ API: `GET/PUT /api/boss-loot/[nid]`, `GET /api/boss-loot` (listing), `GET /api/b
 - `BattleResult.ToDTO()` / `ToDTOForCharacter` emit a `currencies` array alongside `items`. Each entry has `clientKey`, `delta`, `total`, `isExp`, `leveledUp`.
 - `internal/presentation/rtmp/handlers/combat/reward_callbacks.go::sendBattleRewardCurrencyCallback` sends one `onAddMoney(cid, clientKey, delta, total)` per currency drop and `onAddExp(cid, delta, total)` for experience.
 
-## Known risk — schedule-kill detection inherits an upstream assumption
+## Schedule-kill detection (fixed 2026-11-30, M1)
 
-`detectBossKills` uses `enemy.EntityID` for schedule-source attribution, matching the existing pattern in `dispatchScheduleBossKills`. However, `BuildNPCTemplateForCharacter` (used by world-map encounter handlers) ultimately calls `CalculateCreatureStats` which sets `NPCTemplateData.ID = creature.ID` (the cid). For battles started via `StartPVEBattle(charID, npcID, …)` where `npcID` is treated as a creature ID, `enemy.EntityID` will be the cid, not the schedule_boss.nid — so `scheduleboss.ConfigCache.LookupConfig(EntityID)` will not match.
-
-If schedule-boss respawn is verified working in production today, then world-engagement battles must be using a different code path that preserves the schedule_boss.nid as `EntityID` — in which case boss_loot inherits the same correctness. If not, both schedule-boss respawn AND schedule-source boss_loot detection are inert until the upstream path is corrected; the daily path remains unaffected because it tags `BossCtx` explicitly.
+`detectBossKills` and `dispatchScheduleBossKills` read only `battle.BossCtx`; neither scans enemy `EntityID`s any more. The old scan never matched real world-boss fights (enemy ids are creature cids) and wrongly matched any creature whose cid equals a boss nid (169, 170, 171, 182, 185, 828, 829, 1132), including handbook minions. The kill hook additionally requires `BossCtx.Source == "schedule"`, so a handbook (`daily`) win never marks the world boss dead.

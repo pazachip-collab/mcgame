@@ -13,3 +13,7 @@ RTMP rate-limit hits are treated as server-side warnings. `connection_rpc.go` su
 ## Pet Element Payloads
 
 Pet DTO: top-level `element` normalized before serialization. Nested `creatureData.element` normalized. Creature encounter templates carry element from `TBL_CREATURE.element`. Battle participants expose `element` on DTOs.
+
+## Registration ownership (2026-11-30)
+
+`RPCDispatcher.Register` overwrites, so the last `RegisterHandlers` call in `cmd/gameserver/main.go` wins and `stubHandler` runs near the end. Never put a method that has a real handler in `handlers/stub/handler.go` (it silently disables the real one: `getCharStateClient` and `shopClosePanel` were removed from it for this reason). Each RPC now has exactly one owner: `clickBoss`/`hitNpc` → combat, `clickNpc` → npc, `getTodayOnlineTime` → activity, `repairAll` → shop, `onGetMakeLimitTimes` → mysterytreasure (the unwired `handlers/craft` package was deleted).

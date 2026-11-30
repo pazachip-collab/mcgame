@@ -15,13 +15,6 @@ import (
 	"go.uber.org/zap"
 )
 
-func (h *Handler) GetTodayOnlineTime(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	h.logger.Debug("GetTodayOnlineTime received",
-		zap.Uint32("conn_id", ctx.ConnID))
-
-	return 0, nil
-}
-
 func (h *Handler) SetBp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs

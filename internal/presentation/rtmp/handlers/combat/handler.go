@@ -97,7 +97,6 @@ func (h *Handler) SetStarInstanceService(svc *appstarinstance.Service) {
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("hitNpc", h.HitNpc)
 	dispatcher.Register("clickBoss", h.HitNpc)
-	dispatcher.Register("clickNpc", h.HitNpc)
 	dispatcher.Register("cbom", h.CheckBattleOnMove)
 	dispatcher.Register("battleFieldGetInfo", h.GetBattleInfo)
 	dispatcher.Register("battlePlayEnd", h.EndBattle)
