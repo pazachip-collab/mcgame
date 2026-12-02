@@ -92,7 +92,7 @@ func (s *Service) LearnSkillFromBook(ctx context.Context, charID int64, petID in
 		return nil, newPetSkillBookError(PetSkillBookFailureBook, remainingStack, nil)
 	}
 
-	if !s.petCanLearnSkillTemplate(p, skillTemplate) {
+	if !s.petCanLearnSkillBook(p, bookTemplate, skillTemplate) {
 		return nil, newPetSkillBookError(PetSkillBookFailureBook, remainingStack, nil)
 	}
 
@@ -259,6 +259,12 @@ func (s *Service) resolvePetSkillBookSkill(bookTemplate *models.ItemTemplateTemp
 		}
 	}
 
+	if skillID, ok := petSkillBookSkillAliases[bookTemplate.GetID()]; ok {
+		if skill := s.gameDataManager.GetSkill(skillID); skill != nil {
+			return skill
+		}
+	}
+
 	var selected *models.SkillTemplate
 	for _, skill := range s.gameDataManager.GetAllSkills() {
 		if skill == nil || skill.Name != bookTemplate.Name {
@@ -270,22 +276,6 @@ func (s *Service) resolvePetSkillBookSkill(bookTemplate *models.ItemTemplateTemp
 	}
 
 	return selected
-}
-
-func (s *Service) petCanLearnSkillTemplate(p *domainpet.Pet, skill *models.SkillTemplate) bool {
-	if p == nil || skill == nil {
-		return false
-	}
-
-	requirements := parsePetSkillRequirements(skill)
-	if requirements.ClassID > 0 && s.petSkillClassID(p) != requirements.ClassID {
-		return false
-	}
-	if requirements.QLevel > 0 && s.petSkillQualityLevel(p) < requirements.QLevel {
-		return false
-	}
-
-	return true
 }
 
 func isPetSkillBookTemplate(template *models.ItemTemplateTemplate) bool {
