@@ -44,6 +44,8 @@ type VIPShopRepository interface {
 		slotID, amount int32,
 	) (bool, error)
 
+	DeletePurchase(ctx context.Context, characterID, rotationEpoch int64, slotID int32) error
+
 	GetRefreshCount(ctx context.Context, characterID int64, dayBucket time.Time) (int32, error)
 
 	ApplyPersonalRefresh(

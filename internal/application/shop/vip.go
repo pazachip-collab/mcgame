@@ -9,6 +9,10 @@
 // to the same character row could lose the deduction. Compensating refund
 // path logs the failure when its own Update errors, so an operator can
 // reconcile from the audit trail.
+//
+// BuyVIPShopItem checks the discounted gold price before writing the sold-out
+// marker, and releases the marker if the item grant fails afterwards (for
+// example a full bag), so a failed purchase never locks the slot as bought.
 package shop
 
 import (
@@ -181,6 +185,14 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 		return nil, fmt.Errorf("shop slot %d not found", shopSlotID)
 	}
 
+	price := applyDiscount(int64(slot.Gold), char.CurrentPMLevel(now)) * int64(amount)
+	if price <= 0 {
+		return nil, errors.New("vip shop item has no price defined")
+	}
+	if char.Gold < price {
+		return nil, ErrVIPShopInsufficientGold
+	}
+
 	inserted, err := s.vipShopRepo.RecordPurchase(ctx, characterID, rotation.RotationEpoch, int32(shopSlotID), int32(amount))
 	if err != nil {
 		return nil, err
@@ -191,6 +203,7 @@ func (s *shopService) BuyVIPShopItem(ctx context.Context, characterID int64, sho
 
 	purchase, err := s.buyVIPSlotItem(ctx, char, slot, amount, now)
 	if err != nil {
+		s.releaseVIPPurchase(ctx, characterID, rotation.RotationEpoch, int32(shopSlotID))
 		return nil, err
 	}
 
@@ -315,8 +328,18 @@ func (s *shopService) refundRefreshGold(ctx context.Context, char *character.Cha
 	}
 }
 
+func (s *shopService) releaseVIPPurchase(ctx context.Context, characterID, rotationEpoch int64, slotID int32) {
+	if err := s.vipShopRepo.DeletePurchase(ctx, characterID, rotationEpoch, slotID); err != nil && s.logger != nil {
+		s.logger.Error("vip shop purchase marker release failed; slot stays sold out until next rotation",
+			zap.Int64("character_id", characterID),
+			zap.Int64("rotation_epoch", rotationEpoch),
+			zap.Int32("shop_slot_id", slotID),
+			zap.Error(err),
+		)
+	}
+}
+
 func vipShopDayBucket(now time.Time) time.Time {
 	local := now.In(models.GameTimezone)
 	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, models.GameTimezone)
 }
-

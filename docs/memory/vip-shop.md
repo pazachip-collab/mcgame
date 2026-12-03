@@ -35,6 +35,7 @@ Catalog source:
 
 ### Currency policy: gold-only (no bound gold, no special currencies)
 
+- `BuyVIPShopItem` checks the discounted gold price before calling `fn_record_purchase`, and deletes the sold-out marker (`DeletePurchase`) if the item grant fails afterwards (e.g. full bag). Before 2026-11-30 a failed purchase left the slot marked bought, so every retry showed "Vật phẩm này đã được mua" until the next 4-hour rotation.
 - VIP purchases always debit `char.Gold`. Bound-gold (`Gt=1`), `PType1/PType2`, and `money` price columns are intentionally ignored on this path.
 - `BuyResult.CurrencyType` is hard-coded to `4` (gold) so the handler always sends `onUPP({"gold": newGold})` and the success line shows "Vàng".
 - `vipShopCurrencyType = 4` constant lives in `vip_buy.go`.
